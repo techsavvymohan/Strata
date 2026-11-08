@@ -1,0 +1,133 @@
+# -*- coding: utf-8 -*-
+"""
+Strict Country Validation Engine for LeadFinder AI.
+Evaluates multi-factor confidence signals (domain TLD, calling code, address text,
+city localization, registry origin) to completely isolate search results per country.
+"""
+
+from typing import Dict, Any, Tuple
+from .country_intelligence import get_country_config
+
+
+def evaluate_country_confidence(lead: Dict[str, Any], target_country_code: str) -> Tuple[float, Dict[str, Any]]:
+    """
+    Calculates weighted confidence score (0.0 - 1.0) that a lead belongs to the target country.
+    Returns: (confidence_score, details_dict)
+    """
+    c_code = (target_country_code or "GLOBAL").upper()
+    if c_code == "GLOBAL":
+        return 1.0, {"reason": "Global search mode"}
+
+    import unicodedata
+    def _clean_str(s: str) -> str:
+        if not s:
+            return ""
+        nfkd = unicodedata.normalize('NFKD', str(s))
+        return "".join([c for c in nfkd if not unicodedata.combining(c)]).lower().strip()
+
+    cfg = get_country_config(c_code)
+    country_name_clean = _clean_str(cfg.get("name", ""))
+    native_name_clean = _clean_str(cfg.get("native", ""))
+    target_calling_code = cfg.get("countryCallingCode", "")
+    target_domains = cfg.get("searchDomains", [])
+    configured_cities = [_clean_str(c) for c in cfg.get("cities", [])]
+
+    from .country_intelligence import COUNTRY_CONFIGS
+
+    score = 0.0
+    signals = []
+
+    # 0. Explicit Foreign Country/Region in Title (e.g. "Lawyers in Dhaka, Bangladesh")
+    # Only penalize when foreign country appears as "in [country]" or ", [country]" - avoids false positives
+    name_clean = _clean_str(lead.get("name", ""))
+    explicit_foreign_hits = []
+    for other_cc, other_cfg in COUNTRY_CONFIGS.items():
+        if other_cc == c_code or other_cc == "GLOBAL":
+            continue
+        other_cname = _clean_str(other_cfg.get("name", ""))
+        if not other_cname or len(other_cname) < 4:
+            continue
+        if (f" in {other_cname}" in name_clean or f", {other_cname}" in name_clean
+                or f"({other_cname})" in name_clean):
+            explicit_foreign_hits.append(other_cname)
+            break
+    # Also catch well-known mis-scraped Asian locations
+    HARD_FOREIGN_MARKERS = ["in dhaka", "in bengaluru", "in raichur", "in karnataka", "in bangladesh", ", bangladesh", "dhaka, bangladesh"]
+    if any(m in name_clean for m in HARD_FOREIGN_MARKERS):
+        explicit_foreign_hits.append("hard_marker")
+    if explicit_foreign_hits:
+        score -= 0.80
+        signals.append(f"explicit_foreign_country_in_title:{explicit_foreign_hits[0]}")
+
+    # 1. Address / Country String Match
+    address_raw = (lead.get("address") or lead.get("current_city") or "")
+    address_clean = _clean_str(address_raw)
+    lead_country_code = (lead.get("country_code") or "").upper()
+    lead_country = _clean_str(lead.get("country") or "")
+
+    if country_name_clean and country_name_clean in address_clean:
+        score += 0.50
+        signals.append(f"address_contains_{country_name_clean}")
+    elif native_name_clean and native_name_clean in address_clean:
+        score += 0.50
+        signals.append(f"address_contains_{native_name_clean}")
+    elif any(city in address_clean for city in configured_cities if len(city) > 2):
+        score += 0.40
+        signals.append("address_contains_target_city")
+    elif lead_country_code == c_code or lead_country == country_name_clean:
+        score += 0.35
+        signals.append("lead_metadata_country_match")
+
+    # 2. Domain TLD Match (+30% / -80% foreign ccTLD penalty)
+    domain = (lead.get("domain") or "").lower()
+    foreign_tlds = [t.split()[0] for cc, cf in COUNTRY_CONFIGS.items() if cc != c_code and cc != "GLOBAL" for t in cf.get("searchDomains", []) if t.startswith(".") and not any(t.startswith(gt) for gt in [".com", ".org", ".net"])]
+
+    if any(domain.endswith(f_tld) for f_tld in foreign_tlds):
+        score -= 0.80
+        signals.append("foreign_cctld_penalty")
+    elif any(domain.endswith(tld.split()[0]) for tld in target_domains if tld not in [".com", ".org", ".net"]):
+        score += 0.30
+        signals.append("country_tld_match")
+    elif domain.endswith(".com") or domain.endswith(".org"):
+        score += 0.10  # Neutral generic TLD
+
+    # 3. Phone Calling Code Match (+30% / -80% foreign penalty)
+    phone = str(lead.get("phone") or "")
+    if target_calling_code and phone.startswith(target_calling_code):
+        score += 0.30
+        signals.append("phone_calling_code_match")
+    elif phone.startswith("+") and not phone.startswith(target_calling_code):
+        score -= 0.80
+        signals.append("foreign_calling_code_penalty")
+
+    # 4. Source Origin Match (+20%)
+    source = str(lead.get("source") or "").lower()
+    if c_code.lower() in source or country_name_clean in source or f"[{c_code}]" in source:
+        score += 0.20
+        signals.append("source_origin_match")
+
+    # 5. Foreign City in Title Penalty (-40%) — country already handled by step 0
+    # Skip if step 0 already applied a foreign penalty
+    if not explicit_foreign_hits:
+        for other_cc, other_cfg in COUNTRY_CONFIGS.items():
+            if other_cc == c_code or other_cc == "GLOBAL":
+                continue
+            other_cities = [_clean_str(ct) for ct in other_cfg.get("cities", [])[:4] if len(ct) > 3]
+            if any(f" in {ct}" in name_clean or f", {ct}" in name_clean for ct in other_cities):
+                score -= 0.40
+                signals.append("foreign_city_in_title")
+                break
+
+    final_score = max(0.0, min(1.0, score))
+    return round(final_score, 2), {"score": final_score, "signals": signals, "target": c_code}
+
+
+def is_country_match(lead: Dict[str, Any], target_country_code: str, threshold: float = 0.30) -> bool:
+    """
+    Returns True if lead passes minimum country confidence threshold.
+    """
+    c_code = (target_country_code or "GLOBAL").upper()
+    if c_code == "GLOBAL":
+        return True
+    conf, _ = evaluate_country_confidence(lead, c_code)
+    return conf >= threshold

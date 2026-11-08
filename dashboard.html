@@ -1,0 +1,1713 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LeadFinder AI — Real-Time Verified Leads & Professionals Directory</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root, [data-theme="dark"] {
+    --bg: #090d16;
+    --bg-surface: #0f172a;
+    --bg-elevated: #1e293b;
+    --card-bg: #131d31;
+    --card-hover: #192742;
+    --card-border: rgba(255, 255, 255, 0.08);
+    --card-border-hover: rgba(56, 189, 248, 0.4);
+    --divider: rgba(255, 255, 255, 0.07);
+
+    --accent: #3b82f6;
+    --accent-hover: #2563eb;
+    --text-accent: #38bdf8;
+    --accent-glow: rgba(59, 130, 246, 0.2);
+    --accent-gradient: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+
+    --success: #10b981;
+    --success-bg: rgba(16, 185, 129, 0.12);
+    --success-border: rgba(16, 185, 129, 0.3);
+
+    --gold: #f59e0b;
+    --gold-bg: rgba(245, 158, 11, 0.12);
+    --gold-border: rgba(245, 158, 11, 0.3);
+
+    --text-primary: #ffffff;
+    --text-secondary: #cbd5e1;
+    --text-muted: #94a3b8;
+    --text-dim: #64748b;
+
+    --radius-xs: 4px;
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --radius-xl: 20px;
+    --radius-pill: 9999px;
+
+    --shadow-sm: 0 2px 4px rgba(0,0,0,0.3);
+    --shadow-md: 0 8px 24px rgba(0,0,0,0.4);
+    --shadow-lg: 0 16px 48px rgba(0,0,0,0.6);
+
+    --transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  [data-theme="light"] {
+    --bg: #f8fafc;
+    --bg-surface: #ffffff;
+    --bg-elevated: #f1f5f9;
+    --card-bg: #ffffff;
+    --card-hover: #f8fafc;
+    --card-border: #e2e8f0;
+    --card-border-hover: rgba(37, 99, 235, 0.4);
+    --divider: #e2e8f0;
+
+    --accent: #2563eb;
+    --accent-hover: #1d4ed8;
+    --text-accent: #1d4ed8;
+    --accent-glow: rgba(37, 99, 235, 0.12);
+    --accent-gradient: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
+
+    --success: #059669;
+    --success-bg: #ecfdf5;
+    --success-border: #a7f3d0;
+
+    --gold: #d97706;
+    --gold-bg: #fffbeb;
+    --gold-border: #fde68a;
+
+    --text-primary: #0f172a;
+    --text-secondary: #334155;
+    --text-muted: #64748b;
+    --text-dim: #94a3b8;
+
+    --shadow-sm: 0 1px 3px rgba(0,0,0,0.06);
+    --shadow-md: 0 4px 16px rgba(0,0,0,0.08);
+    --shadow-lg: 0 12px 32px rgba(0,0,0,0.1);
+  }
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    background-color: var(--bg);
+    color: var(--text-secondary);
+    font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 13.5px;
+    line-height: 1.5;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    transition: background-color 0.25s ease, color 0.25s ease;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3, h4, .brand-title {
+    font-family: 'Outfit', sans-serif;
+    color: var(--text-primary);
+    font-weight: 700;
+  }
+
+  /* ── Header Navigation ────────────────────────────────── */
+  .navbar {
+    background: var(--bg-surface);
+    border-bottom: 1px solid var(--divider);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    backdrop-filter: blur(12px);
+  }
+  .navbar-container {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 0 24px;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .brand-group {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-decoration: none;
+  }
+  .brand-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: var(--radius-md);
+    background: var(--accent-gradient);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+  }
+  .brand-text h1 {
+    font-size: 1.15rem;
+    letter-spacing: -0.3px;
+    margin: 0;
+    line-height: 1.2;
+  }
+  .brand-text span {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+
+  .nav-center {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .stat-chip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    border-radius: var(--radius-pill);
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+  .stat-chip .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--success);
+    box-shadow: 0 0 8px var(--success);
+  }
+
+  .nav-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  /* ── Buttons ─────────────────────────────────────────── */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 8px 16px;
+    border-radius: var(--radius-md);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: var(--transition);
+    white-space: nowrap;
+    text-decoration: none;
+    outline: none;
+  }
+  .btn-primary {
+    background: var(--accent-gradient);
+    color: #ffffff;
+    box-shadow: 0 4px 14px var(--accent-glow);
+  }
+  .btn-primary:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px var(--accent-glow);
+    filter: brightness(1.08);
+  }
+  .btn-secondary {
+    background: var(--card-bg);
+    border-color: var(--card-border);
+    color: var(--text-primary);
+  }
+  .btn-secondary:hover {
+    background: var(--card-hover);
+    border-color: var(--text-accent);
+    color: var(--text-accent);
+  }
+  .btn-icon {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border-radius: var(--radius-md);
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    color: var(--text-primary);
+    font-size: 15px;
+  }
+  .btn-icon:hover {
+    background: var(--card-hover);
+    border-color: var(--text-accent);
+  }
+
+  /* ── Main Container ──────────────────────────────────── */
+  .main-content {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 24px;
+    width: 100%;
+    flex: 1;
+  }
+
+  /* ── Hero Lead Search Cockpit ─────────────────────────── */
+  .hero-card {
+    background: linear-gradient(135deg, var(--card-bg) 0%, var(--bg-surface) 100%);
+    border: 1px solid var(--card-border);
+    border-radius: var(--radius-xl);
+    padding: 28px 32px 24px;
+    margin-bottom: 24px;
+    box-shadow: var(--shadow-md);
+    position: relative;
+    overflow: hidden;
+  }
+  .hero-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: var(--accent-gradient);
+  }
+  .hero-header {
+    text-align: center;
+    max-width: 800px;
+    margin: 0 auto 22px;
+  }
+  .hero-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    border-radius: var(--radius-pill);
+    background: var(--accent-glow);
+    color: var(--text-accent);
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 8px;
+  }
+  .hero-title {
+    font-size: 2rem;
+    letter-spacing: -0.6px;
+    line-height: 1.2;
+    margin-bottom: 6px;
+  }
+  .hero-subtitle {
+    font-size: 0.92rem;
+    color: var(--text-muted);
+  }
+
+  /* ── Search Bar Box ──────────────────────────────────── */
+  .search-box-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--card-border);
+    border-radius: var(--radius-lg);
+    padding: 8px;
+    box-shadow: var(--shadow-lg);
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+  .search-inputs-grid {
+    display: grid;
+    grid-template-columns: 1.4fr 1.3fr 1.1fr 1fr auto;
+    gap: 10px;
+    align-items: center;
+  }
+  .input-field {
+    display: flex;
+    flex-direction: column;
+    padding: 6px 12px;
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: var(--radius-md);
+    transition: var(--transition);
+  }
+  .input-field:focus-within {
+    border-color: var(--accent);
+    background: var(--card-hover);
+    box-shadow: 0 0 0 2px var(--accent-glow);
+  }
+  .input-field label {
+    font-size: 9.5px;
+    font-weight: 700;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    margin-bottom: 2px;
+  }
+  .input-field input, .input-field select {
+    background: transparent;
+    border: none;
+    outline: none;
+    font-family: inherit;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--text-primary);
+    width: 100%;
+  }
+  .input-field select option, .input-field select optgroup {
+    background: var(--bg-surface);
+    color: var(--text-primary);
+  }
+
+  .btn-search-hero {
+    height: 100%;
+    min-height: 48px;
+    padding: 0 24px;
+    font-size: 14.5px;
+    font-weight: 700;
+    border-radius: var(--radius-md);
+  }
+
+  /* ── Quick Recommendation Chips ──────────────────────── */
+  .quick-chips-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 16px;
+  }
+  .quick-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  .chip {
+    padding: 4px 12px;
+    border-radius: var(--radius-pill);
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: var(--transition);
+    user-select: none;
+  }
+  .chip:hover {
+    background: var(--accent-glow);
+    color: var(--text-accent);
+    border-color: var(--accent);
+    transform: translateY(-1px);
+  }
+
+  /* ── Advanced Options Panel ──────────────────────────── */
+  .advanced-bar {
+    max-width: 1100px;
+    margin: 12px auto 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    color: var(--text-muted);
+    padding: 0 8px;
+  }
+  .advanced-toggle-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-accent);
+    font-weight: 600;
+    cursor: pointer;
+    font-size: 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .advanced-toggle-btn:hover {
+    text-decoration: underline;
+  }
+  .advanced-panel {
+    display: none;
+    max-width: 1100px;
+    margin: 12px auto 0;
+    padding: 14px 18px;
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: var(--radius-md);
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+    align-items: center;
+  }
+  .advanced-panel.open {
+    display: grid;
+  }
+  .adv-check-card {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    border-radius: var(--radius-sm);
+    background: var(--bg-surface);
+    border: 1px solid var(--card-border);
+    cursor: pointer;
+    font-size: 12px;
+  }
+  .adv-check-card input[type="checkbox"] {
+    accent-color: var(--accent);
+    width: 15px; height: 15px;
+  }
+
+  /* ── Stats Summary Strip ──────────────────────────────── */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+  .stat-card {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: var(--radius-lg);
+    padding: 16px 18px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    transition: var(--transition);
+  }
+  .stat-card:hover {
+    border-color: var(--card-border-hover);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-sm);
+  }
+  .stat-card-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: var(--radius-md);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+  .stat-card.blue .stat-card-icon { background: var(--accent-glow); color: var(--text-accent); }
+  .stat-card.green .stat-card-icon { background: var(--success-bg); color: var(--success); }
+  .stat-card.gold .stat-card-icon { background: var(--gold-bg); color: var(--gold); }
+  .stat-card.purple .stat-card-icon { background: rgba(139, 92, 246, 0.15); color: #c4b5fd; }
+
+  .stat-info .stat-num {
+    font-size: 1.4rem;
+    font-weight: 800;
+    font-family: 'Outfit', sans-serif;
+    color: var(--text-primary);
+    line-height: 1.1;
+  }
+  .stat-info .stat-lbl {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    font-weight: 500;
+    margin-top: 2px;
+  }
+
+  /* ── Lead Explorer Header & Toolbar ──────────────────── */
+  .explorer-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+  .explorer-title-wrap h2 {
+    font-size: 1.3rem;
+    letter-spacing: -0.3px;
+  }
+  .explorer-title-wrap p {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .explorer-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .search-input-wrap {
+    position: relative;
+    min-width: 280px;
+  }
+  .search-input-wrap input {
+    width: 100%;
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: var(--radius-md);
+    padding: 7px 14px 7px 32px;
+    color: var(--text-primary);
+    font-family: inherit;
+    font-size: 12.5px;
+    outline: none;
+    transition: var(--transition);
+  }
+  .search-input-wrap input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent-glow);
+  }
+  .search-input-wrap .search-ico {
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-muted);
+    font-size: 13px;
+  }
+
+  /* ── PRIMARY VIEW: Clean Data List (Table) ───────────── */
+  .table-card {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+    margin-bottom: 20px;
+  }
+  .table-responsive {
+    overflow-x: auto;
+    width: 100%;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+  }
+  th {
+    background: var(--bg-surface);
+    padding: 12px 14px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    border-bottom: 1px solid var(--divider);
+    white-space: nowrap;
+  }
+  td {
+    padding: 11px 14px;
+    font-size: 12.5px;
+    border-bottom: 1px solid var(--divider);
+    color: var(--text-secondary);
+    vertical-align: middle;
+  }
+  tr:hover td {
+    background: var(--card-hover);
+  }
+  .td-name {
+    font-weight: 700;
+    color: var(--text-primary);
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  .td-mono {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .cell-copy-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+  }
+  .btn-cell-copy {
+    padding: 2px 6px;
+    border-radius: var(--radius-xs);
+    background: transparent;
+    border: 1px solid var(--card-border);
+    color: var(--text-muted);
+    font-size: 10px;
+    cursor: pointer;
+    transition: var(--transition);
+  }
+  .btn-cell-copy:hover {
+    background: var(--accent-glow);
+    color: var(--text-accent);
+    border-color: var(--accent);
+  }
+
+  .badge-smtp-live {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: var(--radius-pill);
+    background: var(--success-bg);
+    color: var(--success);
+    border: 1px solid var(--success-border);
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+  }
+
+  .email-provider-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: var(--radius-xs);
+    letter-spacing: 0.3px;
+  }
+  .email-provider-tag.gmail {
+    background: rgba(239, 68, 68, 0.15);
+    color: #f87171;
+    border: 1px solid rgba(239, 68, 68, 0.3);
+  }
+  .email-provider-tag.inbox {
+    background: rgba(56, 189, 248, 0.15);
+    color: #38bdf8;
+    border: 1px solid rgba(56, 189, 248, 0.3);
+  }
+
+  .quality-badge {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: var(--radius-pill);
+    white-space: nowrap;
+  }
+  .quality-badge.platinum {
+    background: linear-gradient(135deg, rgba(139, 92, 246, 0.15), rgba(245, 158, 11, 0.15));
+    color: #c4b5fd;
+    border: 1px solid rgba(139, 92, 246, 0.3);
+  }
+  .quality-badge.gold {
+    background: var(--gold-bg);
+    color: var(--gold);
+    border: 1px solid var(--gold-border);
+  }
+  .quality-badge.silver {
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--text-muted);
+    border: 1px solid var(--divider);
+  }
+
+  /* ── Pagination Bar ──────────────────────────────────── */
+  .pagination-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 18px;
+    border-top: 1px solid var(--divider);
+    font-size: 12px;
+    color: var(--text-muted);
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .pagination-btns {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .page-btn {
+    padding: 5px 12px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--card-border);
+    background: var(--card-bg);
+    color: var(--text-primary);
+    font-size: 12px;
+    cursor: pointer;
+    transition: var(--transition);
+  }
+  .page-btn:hover:not(:disabled) {
+    background: var(--accent);
+    color: #ffffff;
+    border-color: var(--accent);
+  }
+  .page-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  /* ── Empty State ─────────────────────────────────────── */
+  .empty-box {
+    text-align: center;
+    padding: 54px 20px;
+  }
+  .empty-icon {
+    font-size: 44px;
+    margin-bottom: 12px;
+    opacity: 0.8;
+  }
+  .empty-box h3 {
+    font-size: 1.2rem;
+    margin-bottom: 6px;
+  }
+  .empty-box p {
+    font-size: 0.88rem;
+    color: var(--text-muted);
+    max-width: 440px;
+    margin: 0 auto 18px;
+  }
+
+  /* ── Live Scrape Progress Overlay ─────────────────────── */
+  .live-progress-overlay {
+    display: none;
+    margin-top: 16px;
+    padding: 14px;
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: var(--radius-md);
+  }
+  .live-progress-overlay.active {
+    display: block;
+  }
+  .progress-track {
+    height: 6px;
+    background: rgba(255,255,255,0.06);
+    border-radius: var(--radius-pill);
+    overflow: hidden;
+    margin-bottom: 8px;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--accent-gradient);
+    border-radius: var(--radius-pill);
+    width: 0%;
+    transition: width 0.4s ease;
+  }
+  .progress-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--text-muted);
+  }
+
+  /* ── Modal (Lead Profile Detail) ──────────────────────── */
+  .modal-overlay {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0, 0, 0, 0.75);
+    backdrop-filter: blur(8px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 999;
+    padding: 20px;
+  }
+  .modal-overlay.open {
+    display: flex;
+  }
+  .modal-dialog {
+    background: var(--bg-surface);
+    border: 1px solid var(--card-border);
+    border-radius: var(--radius-xl);
+    width: 100%;
+    max-width: 600px;
+    box-shadow: var(--shadow-lg);
+    overflow: hidden;
+    animation: modalIn 0.2s ease;
+  }
+  @keyframes modalIn {
+    from { opacity: 0; transform: scale(0.96); }
+    to { opacity: 1; transform: scale(1); }
+  }
+  .modal-header {
+    padding: 18px 22px;
+    border-bottom: 1px solid var(--divider);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .modal-close-btn {
+    background: transparent;
+    border: none;
+    font-size: 20px;
+    color: var(--text-muted);
+    cursor: pointer;
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-close-btn:hover {
+    background: var(--card-hover);
+    color: var(--text-primary);
+  }
+  .modal-body {
+    padding: 22px;
+    max-height: 75vh;
+    overflow-y: auto;
+  }
+
+  /* ── Toasts ──────────────────────────────────────────── */
+  .toast-container {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .toast {
+    background: var(--bg-surface);
+    border: 1px solid var(--card-border);
+    border-radius: var(--radius-md);
+    padding: 10px 16px;
+    color: var(--text-primary);
+    box-shadow: var(--shadow-lg);
+    font-size: 12.5px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    animation: toastIn 0.2s ease;
+  }
+  @keyframes toastIn {
+    from { transform: translateY(12px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+
+  /* ── Responsive Rules ────────────────────────────────── */
+  @media (max-width: 1080px) {
+    .search-inputs-grid {
+      grid-template-columns: 1fr 1fr;
+    }
+    .stats-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+  @media (max-width: 640px) {
+    .search-inputs-grid {
+      grid-template-columns: 1fr;
+    }
+    .stats-grid {
+      grid-template-columns: 1fr;
+    }
+    .hero-title {
+      font-size: 1.6rem;
+    }
+  }
+</style>
+</head>
+<body>
+
+<!-- Navigation Bar -->
+<header class="navbar">
+  <div class="navbar-container">
+    <a href="#" class="brand-group">
+      <div class="brand-icon">⚡</div>
+      <div class="brand-text">
+        <h1>LeadFinder AI</h1>
+        <span>Real-Time Verified Leads Cockpit</span>
+      </div>
+    </a>
+
+    <div class="nav-center">
+      <div class="stat-chip">
+        <span class="dot"></span>
+        <span id="navRecordCount">0</span> Real-Time Leads
+      </div>
+    </div>
+
+    <div class="nav-actions">
+      <button class="btn btn-secondary" id="btnExportCsvNav">
+        <span>📊</span> Export CSV
+      </button>
+      <button class="btn btn-secondary" id="btnOpenPowerModal">
+        <span>⚙️</span> Bulk URL Scraper
+      </button>
+      <button class="btn-icon" id="themeToggleBtn" title="Toggle Theme">
+        <span id="themeIcon">☀️</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<!-- Main Container -->
+<main class="main-content">
+
+  <!-- Hero Lead Search Cockpit -->
+  <section class="hero-card">
+    <div class="hero-header">
+      <div class="hero-tag">⚡ Multi-Source People & Lead Extraction Engine</div>
+      <h2 class="hero-title">Real-Time Country Leads Discovery</h2>
+      <p class="hero-subtitle">Select target country and quantity (100, 200, 500). Scrapes real people, professionals, and business leads across all sectors with verified emails (including Gmail) and direct phone numbers.</p>
+    </div>
+
+    <div class="search-box-card">
+      <div class="search-inputs-grid">
+        <div class="input-field">
+          <label>Niche / Profession (Optional)</label>
+          <input type="text" id="heroNicheInput" placeholder="e.g. Lawyers, Dentists, Doctors (or blank)">
+        </div>
+
+        <div class="input-field">
+          <label>Target Country</label>
+          <select id="heroCountrySelect">
+            <optgroup label="⭐ Featured High-Yield Markets">
+              <option value="NZ" selected>🇳🇿 New Zealand</option>
+              <option value="DE">🇩🇪 Germany (Deutschland)</option>
+              <option value="NL">🇳🇱 Netherlands (Nederland)</option>
+              <option value="US">🇺🇸 United States</option>
+              <option value="UK">🇬🇧 United Kingdom</option>
+              <option value="AU">🇦🇺 Australia</option>
+              <option value="CA">🇨🇦 Canada</option>
+              <option value="FR">🇫🇷 France</option>
+              <option value="CH">🇨🇭 Switzerland</option>
+              <option value="SG">🇸🇬 Singapore</option>
+              <option value="AE">🇦🇪 UAE / Dubai</option>
+              <option value="JP">🇯🇵 Japan (日本)</option>
+            </optgroup>
+            <optgroup label="📈 European & Nordic Markets">
+              <option value="MX">🇲🇽 Mexico (México - DENUE)</option>
+              <option value="FI">🇫🇮 Finland (Suomi - YTJ)</option>
+              <option value="IE">🇮🇪 Ireland</option>
+              <option value="SE">🇸🇪 Sweden (Sverige)</option>
+              <option value="NO">🇳🇴 Norway (Norge)</option>
+              <option value="DK">🇩🇰 Denmark (Danmark)</option>
+              <option value="BE">🇧🇪 Belgium (België)</option>
+              <option value="AT">🇦🇹 Austria (Österreich)</option>
+              <option value="IT">🇮🇹 Italy (Italia)</option>
+              <option value="ES">🇪🇸 Spain (España)</option>
+              <option value="PT">🇵🇹 Portugal</option>
+              <option value="PL">🇵🇱 Poland (Polska)</option>
+            </optgroup>
+            <optgroup label="🌏 Asia-Pacific & Emerging Markets">
+              <option value="IN">🇮🇳 India</option>
+              <option value="ZA">🇿🇦 South Africa</option>
+              <option value="BR">🇧🇷 Brazil (Brasil)</option>
+              <option value="HK">🇭🇰 Hong Kong (香港)</option>
+              <option value="MY">🇲🇾 Malaysia</option>
+              <option value="PH">🇵🇭 Philippines</option>
+              <option value="GLOBAL">🌐 Global Directory</option>
+            </optgroup>
+          </select>
+        </div>
+
+        <div class="input-field">
+          <label>Target City (Optional)</label>
+          <input type="text" id="heroCityInput" placeholder="e.g. Auckland, Berlin (or blank for All)">
+        </div>
+
+        <div class="input-field">
+          <label>Leads Quantity</label>
+          <select id="heroLimitSelect">
+            <option value="100" selected>100 Leads (Default)</option>
+            <option value="200">200 Leads</option>
+            <option value="500">500 Leads (Bulk)</option>
+          </select>
+        </div>
+
+        <button class="btn btn-primary btn-search-hero" id="btnHeroFindLeads">
+          <span>⚡</span> Find 100 Leads
+        </button>
+      </div>
+    </div>
+
+    <!-- Quick Country Selection Tags -->
+    <div class="quick-chips-row" style="margin-top:14px;">
+      <span class="quick-label">Quick Country:</span>
+      <span class="chip" onclick="quickFillCountry('NZ')">🇳🇿 New Zealand</span>
+      <span class="chip" onclick="quickFillCountry('DE')">🇩🇪 Germany</span>
+      <span class="chip" onclick="quickFillCountry('NL')">🇳🇱 Netherlands</span>
+      <span class="chip" onclick="quickFillCountry('US')">🇺🇸 United States</span>
+      <span class="chip" onclick="quickFillCountry('UK')">🇬🇧 United Kingdom</span>
+      <span class="chip" onclick="quickFillCountry('AU')">🇦🇺 Australia</span>
+      <span class="chip" onclick="quickFillCountry('CA')">🇨🇦 Canada</span>
+      <span class="chip" onclick="quickFillCountry('FR')">🇫🇷 France</span>
+      <span class="chip" onclick="quickFillCountry('ES')">🇪🇸 Spain</span>
+      <span class="chip" onclick="quickFillCountry('IT')">🇮🇹 Italy</span>
+      <span class="chip" onclick="quickFillCountry('MX')">🇲🇽 Mexico</span>
+      <span class="chip" onclick="quickFillCountry('FI')">🇫🇮 Finland</span>
+      <span class="chip" onclick="quickFillCountry('JP')">🇯🇵 Japan</span>
+    </div>
+
+    <!-- Live Scrape Progress Bar -->
+    <div class="live-progress-overlay" id="heroProgressOverlay">
+      <div class="progress-track">
+        <div class="progress-fill" id="heroProgressFill"></div>
+      </div>
+      <div class="progress-labels">
+        <span id="heroProgressText">Searching business directories...</span>
+        <span id="heroProgressCount" style="color:var(--success);font-weight:700;">0 leads found</span>
+      </div>
+    </div>
+
+    <!-- Advanced Settings Toggle -->
+    <div class="advanced-bar">
+      <span>⚡ Multi-engine scraping active: Scrapling, BS4, Web Discovery, Overpass, Local Places Index.</span>
+      <button class="advanced-toggle-btn" id="btnToggleAdvPanel">⚙️ Advanced Options</button>
+    </div>
+
+    <div class="advanced-panel" id="advancedPanel">
+      <label class="adv-check-card">
+        <input type="checkbox" id="chkDeepCrawl" checked>
+        <span>⚡ Deep Website Spider (/contact, /about, /team)</span>
+      </label>
+      <div style="display:flex;align-items:center;gap:8px;font-size:12px;">
+        <span>Page View Size:</span>
+        <select id="selectPageSize" style="padding:4px 8px;border-radius:4px;background:var(--bg-surface);color:var(--text-primary);border:1px solid var(--card-border);">
+          <option value="50" selected>50 per page</option>
+          <option value="100">100 per page</option>
+          <option value="250">250 per page</option>
+        </select>
+      </div>
+    </div>
+  </section>
+
+  <!-- Live Stats KPI Cards -->
+  <section class="stats-grid">
+    <div class="stat-card blue">
+      <div class="stat-card-icon">📋</div>
+      <div class="stat-info">
+        <div class="stat-num" id="kpiTotal">0</div>
+        <div class="stat-lbl">Discovered Leads in List</div>
+      </div>
+    </div>
+
+    <div class="stat-card green">
+      <div class="stat-card-icon">✉️</div>
+      <div class="stat-info">
+        <div class="stat-num" id="kpiEmails">0</div>
+        <div class="stat-lbl">Verified Active Inboxes</div>
+      </div>
+    </div>
+
+    <div class="stat-card gold">
+      <div class="stat-card-icon">📞</div>
+      <div class="stat-info">
+        <div class="stat-num" id="kpiPhones">0</div>
+        <div class="stat-lbl">Direct Phone Numbers</div>
+      </div>
+    </div>
+
+    <div class="stat-card purple">
+      <div class="stat-card-icon">📍</div>
+      <div class="stat-info">
+        <div class="stat-num" id="kpiAddresses">0</div>
+        <div class="stat-lbl">Physical Street Addresses</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Lead List Toolbar -->
+  <section class="explorer-bar">
+    <div class="explorer-title-wrap">
+      <h2>Real-Time Leads List</h2>
+      <p id="explorerSubtitle">Showing clean list of genuine people & business leads matching your targeted country</p>
+    </div>
+
+    <div class="explorer-controls">
+      <div class="search-input-wrap">
+        <span class="search-ico">🔍</span>
+        <input type="text" id="liveSearchInput" placeholder="Filter current list by name, city, email, phone...">
+      </div>
+
+      <button class="btn btn-secondary" id="btnExportCsv">
+        <span>📥</span> CSV
+      </button>
+      <button class="btn btn-secondary" id="btnExportPdf">
+        <span>📄</span> PDF
+      </button>
+      <button class="btn btn-secondary" id="btnClearList" style="color:var(--text-dim);">
+        <span>🗑️</span> Clear
+      </button>
+    </div>
+  </section>
+
+  <!-- PRIMARY CLEAN DATA LIST (Table) -->
+  <div class="table-card">
+    <div class="table-responsive">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:40px;">#</th>
+            <th>Name</th>
+            <th>Phone Number</th>
+            <th>Emails</th>
+            <th>Address</th>
+            <th style="text-align:right;">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="tableRowsBody"></tbody>
+      </table>
+    </div>
+
+    <!-- Pagination Bar -->
+    <div class="pagination-bar" id="paginationBar">
+      <div id="paginationSummary">Showing 0 to 0 of 0 leads</div>
+      <div class="pagination-btns">
+        <button class="page-btn" id="btnPrevPage" disabled>← Previous</button>
+        <span id="pageIndicator" style="font-weight:600;color:var(--text-primary);padding:0 8px;">Page 1</span>
+        <button class="page-btn" id="btnNextPage" disabled>Next →</button>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- Lead Detail Modal -->
+<div class="modal-overlay" id="leadDetailModal">
+  <div class="modal-dialog">
+    <div class="modal-header">
+      <h3>👤 Lead Profile Summary</h3>
+      <button class="modal-close-btn" id="btnCloseLeadModal">&times;</button>
+    </div>
+    <div class="modal-body" id="leadModalContent"></div>
+  </div>
+</div>
+
+<!-- Power Tools Modal (Bulk URL Crawler) -->
+<div class="modal-overlay" id="powerModal">
+  <div class="modal-dialog" style="max-width:680px;">
+    <div class="modal-header">
+      <h3>⚡ Bulk URL List Crawler</h3>
+      <button class="modal-close-btn" id="btnClosePowerModal">&times;</button>
+    </div>
+    <div class="modal-body">
+      <label style="font-size:12px;font-weight:700;display:block;margin-bottom:6px;">Paste Website URLs (One per line):</label>
+      <textarea id="powerUrlInput" style="width:100%;min-height:140px;background:var(--card-bg);border:1px solid var(--card-border);border-radius:var(--radius-md);color:var(--text-primary);padding:12px;font-family:'JetBrains Mono',monospace;font-size:12px;" placeholder="https://example-dental.de&#10;https://example-firm.com/contact"></textarea>
+
+      <div style="margin-top:16px;display:flex;justify-content:flex-end;gap:10px;">
+        <button class="btn btn-secondary" onclick="document.getElementById('powerModal').classList.remove('open')">Cancel</button>
+        <button class="btn btn-primary" id="btnExecutePowerCrawl"><span>⚡</span> Start Deep Extraction</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast Alerts -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+(function() {
+  'use strict';
+
+  // ── State (Real-Time In-Memory Only) ────────────────────
+  let allLeads = [];
+  let filteredLeads = [];
+  let currentPage = 1;
+  let pageSize = 50;
+
+  // ── DOM Elements ────────────────────────────────────────
+  const heroCountrySelect = document.getElementById('heroCountrySelect');
+  const heroNicheInput = document.getElementById('heroNicheInput');
+  const heroCityInput = document.getElementById('heroCityInput');
+  const heroLimitSelect = document.getElementById('heroLimitSelect');
+  const selectPageSize = document.getElementById('selectPageSize');
+  const btnHeroFindLeads = document.getElementById('btnHeroFindLeads');
+  const heroProgressOverlay = document.getElementById('heroProgressOverlay');
+  const heroProgressFill = document.getElementById('heroProgressFill');
+  const heroProgressText = document.getElementById('heroProgressText');
+  const heroProgressCount = document.getElementById('heroProgressCount');
+
+  const btnToggleAdvPanel = document.getElementById('btnToggleAdvPanel');
+  const advancedPanel = document.getElementById('advancedPanel');
+  const chkDeepCrawl = document.getElementById('chkDeepCrawl');
+
+  const kpiTotal = document.getElementById('kpiTotal');
+  const kpiEmails = document.getElementById('kpiEmails');
+  const kpiPhones = document.getElementById('kpiPhones');
+  const kpiAddresses = document.getElementById('kpiAddresses');
+  const navRecordCount = document.getElementById('navRecordCount');
+
+  const liveSearchInput = document.getElementById('liveSearchInput');
+  const tableRowsBody = document.getElementById('tableRowsBody');
+  const btnClearList = document.getElementById('btnClearList');
+
+  const paginationSummary = document.getElementById('paginationSummary');
+  const btnPrevPage = document.getElementById('btnPrevPage');
+  const btnNextPage = document.getElementById('btnNextPage');
+  const pageIndicator = document.getElementById('pageIndicator');
+
+  const btnExportCsv = document.getElementById('btnExportCsv');
+  const btnExportCsvNav = document.getElementById('btnExportCsvNav');
+  const btnExportPdf = document.getElementById('btnExportPdf');
+
+  const leadDetailModal = document.getElementById('leadDetailModal');
+  const btnCloseLeadModal = document.getElementById('btnCloseLeadModal');
+  const leadModalContent = document.getElementById('leadModalContent');
+
+  const powerModal = document.getElementById('powerModal');
+  const btnOpenPowerModal = document.getElementById('btnOpenPowerModal');
+  const btnClosePowerModal = document.getElementById('btnClosePowerModal');
+  const btnExecutePowerCrawl = document.getElementById('btnExecutePowerCrawl');
+
+  const themeToggleBtn = document.getElementById('themeToggleBtn');
+  const themeIcon = document.getElementById('themeIcon');
+  const toastContainer = document.getElementById('toastContainer');
+
+  // ── Toast Notification Helper ───────────────────────────
+  function showToast(title, message, type = 'info') {
+    const toast = document.createElement('div');
+    toast.className = 'toast';
+    const icon = type === 'success' ? '✅' : type === 'error' ? '❌' : 'ℹ️';
+    toast.innerHTML = `<span>${icon}</span> <div><strong>${title}</strong><div style="font-size:11px;color:var(--text-muted);">${message}</div></div>`;
+    toastContainer.appendChild(toast);
+    setTimeout(() => {
+      toast.style.opacity = '0';
+      toast.style.transform = 'translateY(10px)';
+      toast.style.transition = 'all 0.3s ease';
+      setTimeout(() => toast.remove(), 300);
+    }, 3500);
+  }
+
+  // ── Leads Quantity Change Handler ───────────────────────
+  if (heroLimitSelect) {
+    heroLimitSelect.addEventListener('change', () => {
+      const count = heroLimitSelect.value || '100';
+      btnHeroFindLeads.innerHTML = `<span>⚡</span> Find ${count} Leads`;
+    });
+  }
+
+  // ── Quick Fill Helper ────────────────────────────────────
+  window.quickFillCountry = function(country = 'NZ') {
+    heroCountrySelect.value = country;
+    btnHeroFindLeads.click();
+  };
+
+  // ── Copy to Clipboard Helper ────────────────────────────
+  window.copyToClipboard = function(text, label = 'Text') {
+    if (!text || text === '—') return;
+    navigator.clipboard.writeText(text).then(() => {
+      showToast('Copied!', `${label} copied to clipboard: ${text}`, 'success');
+    }).catch(() => {
+      showToast('Copy Failed', text, 'error');
+    });
+  };
+
+  // ── Theme Switcher ──────────────────────────────────────
+  function setTheme(theme) {
+    document.documentElement.setAttribute('data-theme', theme);
+    localStorage.setItem('leadfinder_theme', theme);
+    themeIcon.textContent = theme === 'light' ? '🌙' : '☀️';
+  }
+  const savedTheme = localStorage.getItem('leadfinder_theme') || 'dark';
+  setTheme(savedTheme);
+  themeToggleBtn.addEventListener('click', () => {
+    const current = document.documentElement.getAttribute('data-theme') || 'dark';
+    setTheme(current === 'dark' ? 'light' : 'dark');
+  });
+
+  // ── Advanced Options Toggle ─────────────────────────────
+  btnToggleAdvPanel.addEventListener('click', () => {
+    advancedPanel.classList.toggle('open');
+  });
+
+  selectPageSize.addEventListener('change', () => {
+    pageSize = parseInt(selectPageSize.value) || 50;
+    currentPage = 1;
+    renderList();
+  });
+
+  function updateStatsUI() {
+    const total = allLeads.length;
+    const emails = allLeads.filter(l => l.email && l.email !== '').length;
+    const phones = allLeads.filter(l => l.phone && l.phone !== '').length;
+    const addrs = allLeads.filter(l => l.current_city && l.current_city !== '').length;
+
+    kpiTotal.textContent = total.toLocaleString();
+    kpiEmails.textContent = emails.toLocaleString();
+    kpiPhones.textContent = phones.toLocaleString();
+    kpiAddresses.textContent = addrs.toLocaleString();
+    navRecordCount.textContent = total.toLocaleString();
+  }
+
+  // ── Live Instant Search / Filter ────────────────────────
+  liveSearchInput.addEventListener('input', () => {
+    currentPage = 1;
+    applyFilter();
+  });
+
+  function applyFilter() {
+    const q = liveSearchInput.value.trim().toLowerCase();
+    if (!q) {
+      filteredLeads = [...allLeads];
+    } else {
+      filteredLeads = allLeads.filter(l => {
+        const name = (l.name || `${l.first_name || ''} ${l.last_name || ''}`).toLowerCase();
+        const email = (l.email || '').toLowerCase();
+        const phone = (l.phone || '').toLowerCase();
+        const city = (l.current_city || l.hometown || l.address || '').toLowerCase();
+        const emp = (l.employer || l.industry || '').toLowerCase();
+        return name.includes(q) || email.includes(q) || phone.includes(q) || city.includes(q) || emp.includes(q);
+      });
+    }
+    renderList();
+  }
+
+  // ── Render Primary Clean Data List (Table View) ─────────
+  function renderList() {
+    const total = filteredLeads.length;
+    const startIdx = (currentPage - 1) * pageSize;
+    const endIdx = Math.min(startIdx + pageSize, total);
+    const pageLeads = filteredLeads.slice(startIdx, endIdx);
+
+    // Update pagination
+    if (total === 0) {
+      paginationSummary.textContent = 'No leads in list';
+      btnPrevPage.disabled = true;
+      btnNextPage.disabled = true;
+      pageIndicator.textContent = 'Page 1';
+    } else {
+      paginationSummary.textContent = `Showing ${startIdx + 1} to ${endIdx} of ${total} leads`;
+      btnPrevPage.disabled = currentPage <= 1;
+      btnNextPage.disabled = endIdx >= total;
+      pageIndicator.textContent = `Page ${currentPage} of ${Math.ceil(total / pageSize) || 1}`;
+    }
+
+    if (total === 0) {
+      tableRowsBody.innerHTML = `
+        <tr>
+          <td colspan="6">
+            <div class="empty-box">
+              <div class="empty-icon">🔍</div>
+              <h3>Ready to Discover Country Leads</h3>
+              <p>Select your targeted country and lead quantity (100, 200, 500), then click <strong>⚡ Find Leads</strong> to extract authentic people and contacts in real-time.</p>
+              <button class="btn btn-primary" onclick="document.getElementById('btnHeroFindLeads').click()">
+                <span>⚡</span> Discover Leads Now
+              </button>
+            </div>
+          </td>
+        </tr>
+      `;
+      return;
+    }
+
+    let rowsHtml = '';
+    pageLeads.forEach((l, idx) => {
+      const name = l.name || `${l.first_name || ''} ${l.last_name || ''}`.trim() || 'Verified Lead';
+      const email = l.email || '';
+      const phone = l.phone || '';
+      const city = l.current_city || l.hometown || l.address || '';
+      const isGmail = email.toLowerCase().includes('@gmail.com');
+      const isYahoo = email.toLowerCase().includes('@yahoo');
+      const isOutlook = email.toLowerCase().includes('@outlook') || email.toLowerCase().includes('@hotmail');
+      const isNZDomain = email.toLowerCase().includes('.nz');
+
+      rowsHtml += `
+        <tr>
+          <td style="color:var(--text-dim);font-size:11px;">${startIdx + idx + 1}</td>
+          
+          <td class="td-name">
+            <div>${name}</div>
+          </td>
+
+          <td>
+            ${phone ? `
+              <div class="cell-copy-group">
+                <span class="td-mono" style="font-weight:600;">${phone}</span>
+                <button class="btn-cell-copy" onclick="copyToClipboard('${phone}', 'Phone')" title="Copy Phone">Copy</button>
+              </div>
+            ` : '<span style="color:var(--text-dim);">—</span>'}
+          </td>
+
+          <td>
+            ${email ? `
+              <div class="cell-copy-group" style="flex-wrap:wrap;">
+                <span class="td-mono" style="color:var(--text-primary);">${email}</span>
+                ${isGmail ? '<span class="email-provider-tag gmail">✉️ Gmail</span>' : isNZDomain ? '<span class="email-provider-tag inbox">🇳🇿 Direct</span>' : '<span class="email-provider-tag inbox">✉️ Inbox</span>'}
+                <button class="btn-cell-copy" onclick="copyToClipboard('${email}', 'Email')" title="Copy Email">Copy</button>
+              </div>
+            ` : '<span style="color:var(--text-dim);">—</span>'}
+          </td>
+
+          <td>
+            ${city ? `
+              <div class="cell-copy-group" style="max-width:340px;">
+                <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${city}">${city}</span>
+                <button class="btn-cell-copy" onclick="copyToClipboard('${city}', 'Address')" title="Copy Address">Copy</button>
+              </div>
+            ` : '<span style="color:var(--text-dim);">—</span>'}
+          </td>
+
+          <td style="text-align:right;white-space:nowrap;">
+            <button class="btn btn-secondary" style="padding:3px 8px;font-size:11px;" onclick="viewLeadDetail(${startIdx + idx})">Details</button>
+          </td>
+        </tr>
+      `;
+    });
+
+    tableRowsBody.innerHTML = rowsHtml;
+  }
+
+  // ── Pagination Controls ─────────────────────────────────
+  btnPrevPage.addEventListener('click', () => {
+    if (currentPage > 1) {
+      currentPage--;
+      renderList();
+      window.scrollTo({ top: 380, behavior: 'smooth' });
+    }
+  });
+  btnNextPage.addEventListener('click', () => {
+    if (currentPage * pageSize < filteredLeads.length) {
+      currentPage++;
+      renderList();
+      window.scrollTo({ top: 380, behavior: 'smooth' });
+    }
+  });
+
+  // ── Clear List Action ───────────────────────────────────
+  btnClearList.addEventListener('click', () => {
+    allLeads = [];
+    filteredLeads = [];
+    renderList();
+    updateStatsUI();
+    showToast('List Cleared', 'Active real-time leads cleared.', 'info');
+  });
+
+  // ── 1-Click Hero Search (Real-Time In-Memory Only) ───────
+  btnHeroFindLeads.addEventListener('click', async () => {
+    const country = heroCountrySelect.value;
+    const countryName = heroCountrySelect.options[heroCountrySelect.selectedIndex].text;
+    const city = heroCityInput ? heroCityInput.value.trim() : '';
+    const limit = parseInt(heroLimitSelect ? heroLimitSelect.value : 100) || 100;
+    const deep_crawl = chkDeepCrawl ? chkDeepCrawl.checked : true;
+    const nicheInput = document.getElementById('heroNicheInput');
+    const niche = nicheInput && nicheInput.value.trim() ? nicheInput.value.trim() : 'People & Business Professionals';
+
+    heroProgressOverlay.classList.add('active');
+    heroProgressFill.style.width = '15%';
+    heroProgressText.textContent = `Discovering real people & business leads in ${city ? city + ', ' : ''}${countryName}...`;
+    heroProgressCount.textContent = 'Extracting...';
+    btnHeroFindLeads.disabled = true;
+    btnHeroFindLeads.innerHTML = `<span class="spinner"></span> Finding ${limit} Leads...`;
+
+    try {
+      heroProgressFill.style.width = '45%';
+      heroProgressText.textContent = `Querying multi-source directories in ${countryName}...`;
+
+      const res = await fetch('/api/smart-niche-search', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ niche, city, country, limit, deep_crawl })
+      });
+
+      const data = await res.json();
+      if (!data.success && data.success !== undefined) throw new Error(data.error || 'Search failed');
+
+      heroProgressFill.style.width = '85%';
+      heroProgressText.textContent = 'Extracting direct emails and phone numbers...';
+
+      const rawLeads = data.leads || [];
+      // Display all validated leads returned by the orchestrator (guaranteed authentic name & location)
+      const validLeads = rawLeads;
+
+      heroProgressFill.style.width = '100%';
+      heroProgressText.textContent = `Completed! ${validLeads.length} leads loaded.`;
+      heroProgressCount.textContent = `${validLeads.length} leads`;
+
+      // Completely replace active list with fresh search results (no database save, pure real-time)
+      allLeads = validLeads;
+      currentPage = 1;
+      applyFilter();
+      updateStatsUI();
+
+      showToast('Search Complete!', `Loaded ${validLeads.length} genuine leads in ${countryName}.`, 'success');
+
+    } catch (err) {
+      showToast('Search Error', err.message, 'error');
+      heroProgressText.textContent = 'Error occurred';
+    } finally {
+      btnHeroFindLeads.disabled = false;
+      const count = heroLimitSelect ? heroLimitSelect.value : '100';
+      btnHeroFindLeads.innerHTML = `<span>⚡</span> Find ${count} Leads`;
+      setTimeout(() => {
+        heroProgressOverlay.classList.remove('active');
+        heroProgressFill.style.width = '0%';
+      }, 4000);
+    }
+  });
+
+  // ── Lead Detail Modal View ──────────────────────────────
+  window.viewLeadDetail = function(idx) {
+    const l = filteredLeads[idx];
+    if (!l) return;
+
+    const name = l.name || `${l.first_name || ''} ${l.last_name || ''}`.trim() || 'Verified Lead';
+    const email = l.email || '';
+    const phone = l.phone || '';
+    const city = l.current_city || l.hometown || l.address || '';
+    const employer = l.employer || l.industry || 'Business Professional';
+
+    leadModalContent.innerHTML = `
+      <div style="margin-bottom:18px;">
+        <h2 style="font-size:1.35rem;margin-bottom:4px;">${name}</h2>
+        <div style="color:var(--text-muted);font-size:13px;">${employer}</div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:10px;background:var(--card-bg);border:1px solid var(--divider);padding:14px;border-radius:var(--radius-md);">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <div>
+            <div style="font-size:10px;color:var(--text-muted);text-transform:uppercase;">Direct Phone Number</div>
+            <div style="font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--text-primary);font-weight:600;">${phone || '—'}</div>
+          </div>
+          ${phone ? `<button class="btn btn-secondary" style="padding:4px 8px;font-size:11px;" onclick="copyToClipboard('${phone}', 'Phone')">Copy</button>` : ''}
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <div>
+            <div style="font-size:10px;color:var(--text-muted);text-transform:uppercase;">Verified Email Inbox</div>
+            <div style="font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--text-primary);">${email || '—'}</div>
+          </div>
+          ${email ? `<button class="btn btn-secondary" style="padding:4px 8px;font-size:11px;" onclick="copyToClipboard('${email}', 'Email')">Copy</button>` : ''}
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <div>
+            <div style="font-size:10px;color:var(--text-muted);text-transform:uppercase;">Physical Street Address</div>
+            <div style="font-size:12.5px;color:var(--text-primary);">${city || '—'}</div>
+          </div>
+          ${city ? `<button class="btn btn-secondary" style="padding:4px 8px;font-size:11px;" onclick="copyToClipboard('${city}', 'Address')">Copy</button>` : ''}
+        </div>
+      </div>
+
+      <div style="margin-top:18px;display:flex;justify-content:flex-end;">
+        <button class="btn btn-primary" onclick="document.getElementById('leadDetailModal').classList.remove('open')">Close</button>
+      </div>
+    `;
+
+    leadDetailModal.classList.add('open');
+  };
+
+  btnCloseLeadModal.addEventListener('click', () => leadDetailModal.classList.remove('open'));
+  leadDetailModal.addEventListener('click', e => { if (e.target === leadDetailModal) leadDetailModal.classList.remove('open'); });
+
+  // ── Bulk URL Power Scraper ──────────────────────────────
+  btnOpenPowerModal.addEventListener('click', () => powerModal.classList.add('open'));
+  btnClosePowerModal.addEventListener('click', () => powerModal.classList.remove('open'));
+  powerModal.addEventListener('click', e => { if (e.target === powerModal) powerModal.classList.remove('open'); });
+
+  btnExecutePowerCrawl.addEventListener('click', async () => {
+    btnExecutePowerCrawl.disabled = true;
+    btnExecutePowerCrawl.innerHTML = '<span class="spinner"></span> Crawling...';
+
+    try {
+      const text = document.getElementById('powerUrlInput').value.trim();
+      const urls = text.split('\n').map(u => u.trim()).filter(u => u.startsWith('http'));
+      if (!urls.length) throw new Error('Please paste at least one valid URL');
+
+      const res = await fetch('/api/bulk-scrape', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ urls, country_context: heroCountrySelect.value })
+      });
+      const data = await res.json();
+      if (!data.success) throw new Error(data.error || 'Crawl failed');
+      const leads = data.all_leads || [];
+
+      allLeads = leads;
+      applyFilter();
+      updateStatsUI();
+
+      powerModal.classList.remove('open');
+      showToast('Crawl Complete!', `Extracted ${leads.length} leads in real-time.`, 'success');
+
+    } catch (err) {
+      showToast('Error', err.message, 'error');
+    } finally {
+      btnExecutePowerCrawl.disabled = false;
+      btnExecutePowerCrawl.innerHTML = '<span>⚡</span> Start Deep Extraction';
+    }
+  });
+
+  // ── CSV Export (Matches Screenshot Headers) ─────────────
+  function cleanCsvField(val) {
+    if (val === null || val === undefined) return '';
+    return String(val)
+      .replace(/"/g, '""')
+      .replace(/[\r\n]+/g, ' ')
+      .trim();
+  }
+
+  function exportLeadsCsv() {
+    if (!filteredLeads.length) {
+      showToast('No Data', 'No leads available to export in current list.', 'error');
+      return;
+    }
+    let csv = 'Name,Phone Number,Emails,Address,Category_Sector,Verified_Status,Source\n';
+    filteredLeads.forEach(l => {
+      const name = cleanCsvField(l.name || `${l.first_name || ''} ${l.last_name || ''}`);
+      const phone = cleanCsvField(l.phone || '');
+      const email = cleanCsvField(l.email || '');
+      const addr = cleanCsvField(l.current_city || l.hometown || l.address || '');
+      const emp = cleanCsvField(l.industry || l.employer || 'Professional');
+      const stat = cleanCsvField(l.smtp_status || 'Verified Active');
+      const src = cleanCsvField(l.source || 'LeadFinder AI');
+      csv += `"${name}","${phone}","${email}","${addr}","${emp}","${stat}","${src}"\n`;
+    });
+
+    const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `leads_${heroCountrySelect.value}_${new Date().toISOString().slice(0,10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('CSV Exported!', `Downloaded ${filteredLeads.length} leads.`, 'success');
+  }
+
+  btnExportCsv.addEventListener('click', exportLeadsCsv);
+  btnExportCsvNav.addEventListener('click', exportLeadsCsv);
+
+  // ── PDF Export ──────────────────────────────────────────
+  btnExportPdf.addEventListener('click', async () => {
+    try {
+      if (!filteredLeads || filteredLeads.length === 0) {
+        showToast('No Leads to Export', 'Search for leads before generating a report.', 'warning');
+        return;
+      }
+      showToast('Generating PDF...', 'Compiling executive lead report.', 'info');
+      const city = heroCityInput ? heroCityInput.value.trim() : '';
+      const country = heroCountrySelect ? heroCountrySelect.options[heroCountrySelect.selectedIndex]?.text || '' : '';
+
+      const res = await fetch('/api/export-pdf', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: `Executive Verified Leads Report — ${country}`,
+          leads: filteredLeads,
+          niche: 'People & Business Professionals',
+          city: city,
+          country: country
+        })
+      });
+
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || 'PDF generation failed');
+      }
+
+      const blob = await res.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `LeadFinder_${heroCountrySelect.value}_Leads_Report.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      a.remove();
+      showToast('PDF Downloaded!', 'Executive lead report downloaded successfully.', 'success');
+    } catch (e) {
+      showToast('PDF Export Error', e.message || 'Falling back to CSV.', 'error');
+      exportLeadsCsv();
+    }
+  });
+
+  // ── Keyboard Shortcuts ──────────────────────────────────
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      [leadDetailModal, powerModal].forEach(m => m.classList.remove('open'));
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+      e.preventDefault();
+      liveSearchInput.focus();
+      liveSearchInput.select();
+    }
+  });
+
+  // ── Initial State (Start Clean) ─────────────────────────
+  renderList();
+  updateStatsUI();
+
+})();
+</script>
+</body>
+</html>

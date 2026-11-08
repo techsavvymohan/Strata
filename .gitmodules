@@ -1,0 +1,6 @@
+[submodule "agent_reach_repo"]
+	path = agent_reach_repo
+	url = https://github.com/Panniantong/agent-reach
+[submodule "obscura"]
+	path = obscura
+	url = https://github.com/h4ckf0r0day/obscura
