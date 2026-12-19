@@ -50,11 +50,9 @@
     --slate-bg: rgba(100, 116, 139, 0.11);
 
     --ambient-bg:
-      radial-gradient(58% 48% at 6% 4%, #d6ebff 0%, transparent 60%),
-      radial-gradient(48% 44% at 94% 8%, #d2f6ec 0%, transparent 58%),
-      radial-gradient(46% 42% at 88% 92%, #ffe7d8 0%, transparent 60%),
-      radial-gradient(40% 38% at 14% 90%, #e1e4ff 0%, transparent 60%),
-      linear-gradient(180deg, #f5f8fc 0%, #ecf2fa 100%);
+      radial-gradient(50% 42% at 8% 0%, rgba(206, 224, 248, 0.55) 0%, transparent 62%),
+      radial-gradient(44% 38% at 96% 6%, rgba(204, 236, 234, 0.42) 0%, transparent 60%),
+      linear-gradient(180deg, #f6f8fb 0%, #eef2f7 100%);
 
     --btn-ceramic-bg: linear-gradient(180deg, rgba(255,255,255,0.97) 0%, rgba(238,244,251,0.92) 100%);
     --table-head: rgba(242, 246, 252, 0.9);
@@ -1033,53 +1031,53 @@
       </div>
       <div>
         <div class="sb-brand-name">Strata</div>
-        <div class="sb-brand-sub">Money-Gap Workspace</div>
+        <div class="sb-brand-sub">Lead Workspace</div>
       </div>
     </a>
 
     <div class="sb-group-label">Discover</div>
     <nav class="sb-nav">
       <button class="sb-item active" id="navSearchView" type="button">
-        <span class="sb-ico">🔎</span> Lead Search
+        <span class="sb-ico"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></span> Search
       </button>
       <button class="sb-item" id="navHotView" type="button">
-        <span class="sb-ico">🔥</span> Hot Opportunities
+        <span class="sb-ico"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2z"/></svg></span> Priority Leads
       </button>
       <a class="sb-item" href="/">
-        <span class="sb-ico">🏠</span> Product Overview
+        <span class="sb-ico"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5 12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg></span> Overview
       </a>
     </nav>
 
     <div class="sb-group-label">Tools</div>
     <nav class="sb-nav">
       <button class="sb-item" id="btnOpenEmailFinder" type="button">
-        <span class="sb-ico">📧</span> Email Finder
+        <span class="sb-ico"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg></span> Email Finder
       </button>
       <button class="sb-item" id="btnOpenPowerModal" type="button">
-        <span class="sb-ico">⚙️</span> Bulk URL Crawler
+        <span class="sb-ico"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></span> Bulk URL Crawler
       </button>
     </nav>
 
     <div class="sb-group-label">System</div>
     <nav class="sb-nav">
       <button class="sb-item" id="btnOpenHealthModal" type="button">
-        <span class="sb-ico">🛰️</span> Source Health
+        <span class="sb-ico"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></span> Sources
         <span class="sb-pill" id="sbHealthBadge">—</span>
       </button>
     </nav>
 
     <div class="sb-footer">
-      <div class="health-card" id="navHealthChip" role="button" tabindex="0" title="Inspect source health &amp; cache">
+      <div class="health-card" id="navHealthChip" role="button" tabindex="0" title="Inspect source health and cache">
         <div class="health-top">
           <span class="led" id="navHealthDot"></span>
-          <span id="navHealthText">Sources: checking…</span>
+          <span id="navHealthText">Checking sources…</span>
         </div>
-        <div class="health-sub" id="cacheStatusLine">5-mirror failover · SQLite WAL cache · $0 API cost</div>
+        <div class="health-sub" id="cacheStatusLine">Cache &amp; mirror failover active</div>
       </div>
 
       <button class="theme-switch" id="themeToggleBtn" type="button">
-        <span id="themeLabel">Pearl Light Theme</span>
-        <span id="themeIcon">🌙</span>
+        <span id="themeLabel">Light theme</span>
+        <span id="themeIcon" style="display:inline-flex;align-items:center;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></span>
       </button>
     </div>
   </aside>
@@ -1089,111 +1087,122 @@
     <!-- Sticky Glass Top Command Bar -->
     <header class="topbar">
       <div class="tb-left">
-        <button class="btn btn-secondary mobile-menu-btn" id="btnMobileMenu" type="button" aria-label="Open menu">☰</button>
+        <button class="btn btn-secondary mobile-menu-btn" id="btnMobileMenu" type="button" aria-label="Open menu">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
         <div style="min-width:0;">
-          <div class="tb-title">Lead Discovery Cockpit</div>
-          <div class="tb-sub" id="explorerSubtitle">31 markets + All Countries · $0 open-data engine</div>
+          <div class="tb-title">Lead Search</div>
+          <div class="tb-sub" id="explorerSubtitle">31 markets and worldwide search</div>
         </div>
       </div>
 
       <div class="tb-actions">
-        <span class="count-chip"><span id="navRecordCount" class="mono">0</span> Leads</span>
-        <button class="btn btn-secondary hide-sm" id="btnCopyEmails" type="button" title="Copy unique emails in current view">✉️ Copy Emails</button>
-        <button class="btn btn-secondary" id="btnExportCsvNav" type="button">📊 CSV</button>
-        <button class="btn btn-secondary hide-sm" id="btnExportPdf" type="button">📄 PDF</button>
+        <span class="count-chip"><span id="navRecordCount" class="mono">0</span> leads</span>
+        <button class="btn btn-secondary hide-sm" id="btnCopyEmails" type="button" title="Copy unique emails in current view">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+          Copy emails
+        </button>
+        <button class="btn btn-secondary" id="btnExportCsvNav" type="button">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          CSV
+        </button>
+        <button class="btn btn-secondary hide-sm" id="btnExportPdf" type="button">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          PDF
+        </button>
       </div>
     </header>
 
     <!-- Search Cockpit -->
     <section class="glass-card" id="searchSection" aria-label="Lead search">
       <div class="cockpit-head">
-        <h2>Find High-Value Leads With Real Revenue Gaps</h2>
-        <span class="cockpit-tag">13 Free Sources · Zero Paid APIs</span>
+        <h2>Search businesses</h2>
+        <span class="cockpit-tag">13 open sources</span>
       </div>
 
       <div class="search-grid">
         <div class="field">
-          <label for="heroNicheInput">Niche / Profession</label>
+          <label for="heroNicheInput">Industry / Keyword</label>
           <input type="text" id="heroNicheInput" placeholder="e.g. Dentist, SEO, Forex Traders" />
         </div>
 
         <div class="field">
-          <label for="heroCountrySelect">Target Country</label>
+          <label for="heroCountrySelect">Country</label>
           <select id="heroCountrySelect">
-            <option value="GLOBAL">🌍 All Countries (Worldwide)</option>
-            <optgroup label="⭐ Featured High-Yield Markets">
-              <option value="NZ" selected>🇳🇿 New Zealand</option>
-              <option value="DE">🇩🇪 Germany (Deutschland)</option>
-              <option value="NL">🇳🇱 Netherlands (Nederland)</option>
-              <option value="US">🇺🇸 United States</option>
-              <option value="UK">🇬🇧 United Kingdom</option>
-              <option value="AU">🇦🇺 Australia</option>
-              <option value="CA">🇨🇦 Canada</option>
-              <option value="FR">🇫🇷 France</option>
-              <option value="CH">🇨🇭 Switzerland</option>
-              <option value="SG">🇸🇬 Singapore</option>
-              <option value="AE">🇦🇪 UAE / Dubai</option>
-              <option value="JP">🇯🇵 Japan (日本)</option>
+            <option value="GLOBAL">All countries (Worldwide)</option>
+            <optgroup label="Featured Markets">
+              <option value="NZ" selected>New Zealand</option>
+              <option value="DE">Germany</option>
+              <option value="NL">Netherlands</option>
+              <option value="US">United States</option>
+              <option value="UK">United Kingdom</option>
+              <option value="AU">Australia</option>
+              <option value="CA">Canada</option>
+              <option value="FR">France</option>
+              <option value="CH">Switzerland</option>
+              <option value="SG">Singapore</option>
+              <option value="AE">UAE / Dubai</option>
+              <option value="JP">Japan</option>
             </optgroup>
-            <optgroup label="📈 European &amp; Nordic Markets">
-              <option value="MX">🇲🇽 Mexico (México - DENUE)</option>
-              <option value="FI">🇫🇮 Finland (Suomi - YTJ)</option>
-              <option value="IE">🇮🇪 Ireland</option>
-              <option value="SE">🇸🇪 Sweden (Sverige)</option>
-              <option value="NO">🇳🇴 Norway (Norge)</option>
-              <option value="DK">🇩🇰 Denmark (Danmark)</option>
-              <option value="BE">🇧🇪 Belgium (België)</option>
-              <option value="AT">🇦🇹 Austria (Österreich)</option>
-              <option value="IT">🇮🇹 Italy (Italia)</option>
-              <option value="ES">🇪🇸 Spain (España)</option>
-              <option value="PT">🇵🇹 Portugal</option>
-              <option value="PL">🇵🇱 Poland (Polska)</option>
+            <optgroup label="European &amp; Nordic">
+              <option value="MX">Mexico (DENUE)</option>
+              <option value="FI">Finland (YTJ)</option>
+              <option value="IE">Ireland</option>
+              <option value="SE">Sweden</option>
+              <option value="NO">Norway</option>
+              <option value="DK">Denmark</option>
+              <option value="BE">Belgium</option>
+              <option value="AT">Austria</option>
+              <option value="IT">Italy</option>
+              <option value="ES">Spain</option>
+              <option value="PT">Portugal</option>
+              <option value="PL">Poland</option>
             </optgroup>
-            <optgroup label="🌏 Asia-Pacific &amp; Emerging Markets">
-              <option value="IN">🇮🇳 India</option>
-              <option value="ZA">🇿🇦 South Africa</option>
-              <option value="BR">🇧🇷 Brazil (Brasil)</option>
-              <option value="HK">🇭🇰 Hong Kong (香港)</option>
-              <option value="MY">🇲🇾 Malaysia</option>
-              <option value="PH">🇵🇭 Philippines</option>
+            <optgroup label="Asia-Pacific &amp; Emerging">
+              <option value="IN">India</option>
+              <option value="ZA">South Africa</option>
+              <option value="BR">Brazil</option>
+              <option value="HK">Hong Kong</option>
+              <option value="MY">Malaysia</option>
+              <option value="PH">Philippines</option>
             </optgroup>
           </select>
         </div>
 
         <div class="field">
-          <label for="heroCityInput">Target City (Optional)</label>
+          <label for="heroCityInput">City (Optional)</label>
           <input type="text" id="heroCityInput" placeholder="e.g. Berlin, London" />
         </div>
 
         <div class="field">
-          <label for="heroLimitSelect">Quantity</label>
+          <label for="heroLimitSelect">Limit</label>
           <select id="heroLimitSelect">
-            <option value="10">10 Leads (Fast)</option>
-            <option value="25" selected>25 Leads (Recommended)</option>
-            <option value="50">50 Leads</option>
-            <option value="100">100 Leads</option>
-            <option value="200">200 Leads</option>
-            <option value="500">500 Leads (Bulk)</option>
+            <option value="10">10 leads</option>
+            <option value="25" selected>25 leads</option>
+            <option value="50">50 leads</option>
+            <option value="100">100 leads</option>
+            <option value="200">200 leads</option>
+            <option value="500">500 leads</option>
           </select>
         </div>
 
         <button class="btn btn-primary btn-find" id="btnHeroFindLeads" type="button">
-          <span>⚡</span> Find 25 Leads
+          Find 25 leads
         </button>
       </div>
 
       <div class="chips-row">
-        <span class="chips-lbl">Quick Market:</span>
-        <button class="chip" type="button" onclick="quickFillCountry('GLOBAL')">🌍 All Countries</button>
-        <button class="chip" type="button" onclick="quickFillCountry('DE')">🇩🇪 Germany</button>
-        <button class="chip" type="button" onclick="quickFillCountry('US')">🇺🇸 United States</button>
-        <button class="chip" type="button" onclick="quickFillCountry('UK')">🇬🇧 United Kingdom</button>
-        <button class="chip" type="button" onclick="quickFillCountry('NZ')">🇳🇿 New Zealand</button>
-        <button class="chip" type="button" onclick="quickFillCountry('AU')">🇦🇺 Australia</button>
-        <button class="chip" type="button" onclick="quickFillCountry('CA')">🇨🇦 Canada</button>
-        <button class="chip" type="button" onclick="quickFillCountry('FR')">🇫🇷 France</button>
-        <button class="chip" type="button" onclick="quickFillCountry('NL')">🇳🇱 Netherlands</button>
-        <button class="chip" type="button" onclick="quickFillCountry('MX')">🇲🇽 Mexico</button>
+        <span class="chips-lbl">Markets:</span>
+        <button class="chip" type="button" onclick="quickFillCountry('GLOBAL')">All countries</button>
+        <button class="chip" type="button" onclick="quickFillCountry('DE')">Germany</button>
+        <button class="chip" type="button" onclick="quickFillCountry('US')">United States</button>
+        <button class="chip" type="button" onclick="quickFillCountry('UK')">UK</button>
+        <button class="chip" type="button" onclick="quickFillCountry('NZ')">New Zealand</button>
+        <button class="chip" type="button" onclick="quickFillCountry('AU')">Australia</button>
+        <button class="chip" type="button" onclick="quickFillCountry('CA')">Canada</button>
+        <button class="chip" type="button" onclick="quickFillCountry('FR')">France</button>
+        <button class="chip" type="button" onclick="quickFillCountry('NL')">Netherlands</button>
+        <button class="chip" type="button" onclick="quickFillCountry('MX')">Mexico</button>
       </div>
 
       <div class="progress-wrap" id="heroProgressOverlay">
@@ -1205,14 +1214,14 @@
       </div>
 
       <div class="adv-bar">
-        <span>Tip: Press <strong class="mono">Enter</strong> to search, <strong class="mono">Ctrl/⌘ K</strong> to filter results, <strong class="mono">Esc</strong> to close modals.</span>
-        <button class="adv-toggle" id="btnToggleAdvPanel" type="button">⚙️ Advanced Options</button>
+        <span>Shortcuts: <strong class="mono">Enter</strong> search · <strong class="mono">Ctrl/⌘ K</strong> filter · <strong class="mono">Esc</strong> close</span>
+        <button class="adv-toggle" id="btnToggleAdvPanel" type="button">Options</button>
       </div>
 
       <div class="adv-panel" id="advancedPanel">
         <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:600;color:var(--ink-soft);">
           <input type="checkbox" id="chkDeepCrawl" checked />
-          Deep Website Audit (contacts + SSL, Pixel, Booking, Hiring &amp; Tech Stack)
+          Audit websites (contacts, SSL, pixels, booking, hiring, tech stack)
         </label>
         <div style="display:flex;align-items:center;gap:8px;">
           <span style="color:var(--ink-muted);font-weight:600;">Rows per page:</span>
@@ -1228,31 +1237,31 @@
     <!-- 4 Tactile KPI Tiles -->
     <section class="kpi-grid" aria-label="Session metrics">
       <div class="kpi-card">
-        <div class="kpi-well">📋</div>
+        <div class="kpi-well" style="color:var(--ink-soft);"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
         <div>
           <div class="kpi-val" id="kpiTotal">0</div>
-          <div class="kpi-lbl">Discovered Leads</div>
+          <div class="kpi-lbl">Leads</div>
         </div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-well">✉️</div>
+        <div class="kpi-well" style="color:var(--emerald);"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg></div>
         <div>
           <div class="kpi-val" id="kpiEmails">0</div>
-          <div class="kpi-lbl">Published Active Inboxes</div>
+          <div class="kpi-lbl">Verified emails</div>
         </div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-well">📞</div>
+        <div class="kpi-well" style="color:var(--cobalt);"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg></div>
         <div>
           <div class="kpi-val" id="kpiPhones">0</div>
-          <div class="kpi-lbl">Direct Phone Numbers</div>
+          <div class="kpi-lbl">Phone numbers</div>
         </div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-well">🔥</div>
+        <div class="kpi-well" style="color:var(--amber);"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div>
         <div>
           <div class="kpi-val" id="kpiAddresses">0</div>
-          <div class="kpi-lbl" id="kpiAddressesLbl">Hot Money Opportunities</div>
+          <div class="kpi-lbl" id="kpiAddressesLbl">High-priority gaps</div>
         </div>
       </div>
     </section>
@@ -1262,30 +1271,30 @@
       <div class="explorer-top">
         <div class="explorer-row">
           <div class="explorer-title">
-            <h3>Real-Time Leads Explorer</h3>
-            <div class="explorer-sub" id="explorerMeta">Run a search above to populate verified open-data leads</div>
+            <h3>Results</h3>
+            <div class="explorer-sub" id="explorerMeta">Run a search above to load businesses</div>
           </div>
 
           <div class="explorer-tools">
-            <input type="text" class="well-input table-search" id="liveSearchInput" placeholder="Filter leads (Ctrl+K)…" />
+            <input type="text" class="well-input table-search" id="liveSearchInput" placeholder="Filter results (Ctrl+K)…" />
             <select id="sortSelect" class="well-input sort-sel" aria-label="Sort leads">
-              <option value="money">Money Score</option>
-              <option value="quality">Quality Score</option>
-              <option value="name">Name (A → Z)</option>
+              <option value="money">Opportunity</option>
+              <option value="quality">Quality</option>
+              <option value="name">Name (A–Z)</option>
             </select>
-            <button class="btn btn-secondary" id="btnExportCsv" type="button" style="padding:7px 11px;font-size:0.78rem;">📥 CSV</button>
-            <button class="btn btn-secondary" id="btnClearList" type="button" style="padding:7px 11px;font-size:0.78rem;color:var(--ink-muted);">🗑 Clear</button>
+            <button class="btn btn-secondary" id="btnExportCsv" type="button" style="padding:7px 11px;font-size:0.78rem;">Export CSV</button>
+            <button class="btn btn-secondary" id="btnClearList" type="button" style="padding:7px 11px;font-size:0.78rem;color:var(--ink-muted);">Clear</button>
           </div>
         </div>
 
         <div class="filter-track" id="moneyFilterBar" role="tablist" aria-label="Filter leads">
-          <button class="f-pill active" data-filter="all" type="button">All Leads</button>
-          <button class="f-pill" data-filter="hot" type="button">🔥 Hot Money</button>
-          <button class="f-pill" data-filter="noweb" type="button">🚫 No Website</button>
-          <button class="f-pill" data-filter="email" type="button">✉️ Has Email</button>
-          <button class="f-pill" data-filter="phone" type="button">📞 Has Phone</button>
-          <button class="f-pill" data-filter="dm" type="button">🎯 Direct Inbox</button>
-          <button class="f-pill" data-filter="hiring" type="button">📈 Hiring</button>
+          <button class="f-pill active" data-filter="all" type="button">All</button>
+          <button class="f-pill" data-filter="hot" type="button">Priority</button>
+          <button class="f-pill" data-filter="noweb" type="button">No website</button>
+          <button class="f-pill" data-filter="email" type="button">Has email</button>
+          <button class="f-pill" data-filter="phone" type="button">Has phone</button>
+          <button class="f-pill" data-filter="dm" type="button">Direct inbox</button>
+          <button class="f-pill" data-filter="hiring" type="button">Hiring</button>
         </div>
       </div>
 
@@ -1294,11 +1303,11 @@
           <thead>
             <tr>
               <th style="width:42px;">#</th>
-              <th>Business / Lead &amp; Gap</th>
-              <th>Money Score</th>
+              <th>Company &amp; gap</th>
+              <th>Opportunity</th>
               <th>Phone</th>
               <th>Email</th>
-              <th style="text-align:right;">Outreach</th>
+              <th style="text-align:right;">Actions</th>
             </tr>
           </thead>
           <tbody id="tableRowsBody"></tbody>
@@ -1308,9 +1317,9 @@
       <div class="pagination-bar" id="paginationBar">
         <div id="paginationSummary">No leads in list</div>
         <div class="page-btns">
-          <button class="btn btn-secondary" id="btnPrevPage" type="button" disabled style="padding:5px 11px;font-size:0.76rem;">← Previous</button>
+          <button class="btn btn-secondary" id="btnPrevPage" type="button" disabled style="padding:5px 11px;font-size:0.76rem;">Previous</button>
           <span id="pageIndicator" class="mono" style="font-weight:600;color:var(--ink);padding:0 6px;">Page 1</span>
-          <button class="btn btn-secondary" id="btnNextPage" type="button" disabled style="padding:5px 11px;font-size:0.76rem;">Next →</button>
+          <button class="btn btn-secondary" id="btnNextPage" type="button" disabled style="padding:5px 11px;font-size:0.76rem;">Next</button>
         </div>
       </div>
     </section>
@@ -1321,7 +1330,7 @@
 <div class="modal-overlay" id="leadDetailModal">
   <div class="modal-dialog">
     <div class="modal-header">
-      <h3>👤 Lead Profile &amp; Outreach Pitch</h3>
+      <h3>Lead details</h3>
       <button class="modal-close" id="btnCloseLeadModal" type="button">&times;</button>
     </div>
     <div class="modal-body" id="leadModalContent"></div>
@@ -1332,23 +1341,23 @@
 <div class="modal-overlay" id="emailFinderModal">
   <div class="modal-dialog" style="max-width:780px;">
     <div class="modal-header">
-      <h3>📧 Open-Source Email Finder</h3>
+      <h3>Email Finder &amp; Validator</h3>
       <button class="modal-close" id="btnCloseEmailFinder" type="button">&times;</button>
     </div>
     <div class="modal-body">
       <div style="font-size:0.8rem;color:var(--ink-muted);margin-bottom:12px;line-height:1.5;">
-        5-layer public pipeline: parses LinkedIn URL slugs <strong>locally (zero LinkedIn scraping)</strong>, crawls public company pages, infers domain patterns, checks DNS MX + catch-all + optional SMTP <code class="mono">RCPT TO</code>, and labels confidence honestly.
+        Parses LinkedIn profile slugs locally without scraping LinkedIn, checks public company pages, and auto-validates syntax, disposable lists, DNS MX, SPF, DMARC, and optional SMTP.
       </div>
 
       <div class="filter-track" style="margin-bottom:14px;">
-        <button class="f-pill active" id="efTabSingle" type="button">Single Lookup</button>
-        <button class="f-pill" id="efTabBulk" type="button">Bulk CSV / Paste (50)</button>
-        <button class="f-pill" id="efTabValidate" type="button">🛡️ Mail Validator</button>
+        <button class="f-pill active" id="efTabSingle" type="button">Single lookup</button>
+        <button class="f-pill" id="efTabBulk" type="button">Bulk (up to 50)</button>
+        <button class="f-pill" id="efTabValidate" type="button">Mail validator</button>
       </div>
 
       <div id="efPanelSingle">
         <div class="field" style="margin-bottom:10px;">
-          <label for="efLinkedinInput">LinkedIn Profile URL (optional — auto-fills name locally)</label>
+          <label for="efLinkedinInput">LinkedIn Profile URL (optional)</label>
           <input type="text" id="efLinkedinInput" placeholder="https://www.linkedin.com/in/patrick-collison/" />
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
@@ -1363,11 +1372,11 @@
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
           <div class="field">
-            <label for="efDomain">Company Domain (recommended)</label>
+            <label for="efDomain">Company Domain</label>
             <input type="text" id="efDomain" placeholder="stripe.com" />
           </div>
           <div class="field">
-            <label for="efCompany">Or Company Name (auto-resolve)</label>
+            <label for="efCompany">Company Name (fallback)</label>
             <input type="text" id="efCompany" placeholder="Stripe" />
           </div>
         </div>
@@ -1375,14 +1384,14 @@
 
       <div id="efPanelBulk" style="display:none;">
         <div class="field">
-          <label for="efBulkInput">Paste rows (up to 50): first,last,domain OR linkedin_url,domain</label>
+          <label for="efBulkInput">Rows (up to 50): first,last,domain or linkedin_url,domain</label>
           <textarea id="efBulkInput" class="modal-textarea" placeholder="Patrick,Collison,stripe.com&#10;https://www.linkedin.com/in/satya-nadella/,microsoft.com"></textarea>
         </div>
       </div>
 
       <div id="efPanelValidate" style="display:none;">
         <div class="field">
-          <label for="efValidateInput">Enter 1 email or paste up to 50 emails (one per line) — checks Syntax, Disposable, MX, SPF, DMARC &amp; SMTP</label>
+          <label for="efValidateInput">Emails (up to 50, one per line)</label>
           <textarea id="efValidateInput" class="modal-textarea" style="min-height:96px;" placeholder="name@company.com&#10;founder@startup.io"></textarea>
         </div>
       </div>
@@ -1390,12 +1399,12 @@
       <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-top:12px;padding-top:12px;border-top:1px solid var(--divider);">
         <div style="display:flex;flex-wrap:wrap;gap:14px;font-size:0.78rem;color:var(--ink-soft);font-weight:600;">
           <label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="efOptCrawl" checked /> Crawl public site</label>
-          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="efOptSmtp" checked /> Try SMTP port 25</label>
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="efOptSmtp" checked /> Check SMTP port 25</label>
         </div>
         <div style="display:flex;gap:8px;">
-          <button class="btn btn-secondary" id="efBtnCopyAll" type="button" style="display:none;">Copy Emails</button>
+          <button class="btn btn-secondary" id="efBtnCopyAll" type="button" style="display:none;">Copy emails</button>
           <button class="btn btn-secondary" id="efBtnCsv" type="button" style="display:none;">Export CSV</button>
-          <button class="btn btn-primary" id="btnRunEmailFinder" type="button"><span>🔍</span> Find Work Email</button>
+          <button class="btn btn-primary" id="btnRunEmailFinder" type="button">Find work email</button>
         </div>
       </div>
 
@@ -1408,17 +1417,17 @@
 <div class="modal-overlay" id="powerModal">
   <div class="modal-dialog">
     <div class="modal-header">
-      <h3>⚙️ Bulk URL List Crawler</h3>
+      <h3>Bulk URL Crawler</h3>
       <button class="modal-close" id="btnClosePowerModal" type="button">&times;</button>
     </div>
     <div class="modal-body">
       <div class="field" style="margin-bottom:14px;">
-        <label for="powerUrlInput">Paste Website URLs (one per line, up to 25 — SSRF hardened)</label>
+        <label for="powerUrlInput">Website URLs (one per line, up to 25)</label>
         <textarea id="powerUrlInput" class="modal-textarea" placeholder="https://example-dental.de&#10;https://example-firm.com/contact"></textarea>
       </div>
       <div style="display:flex;justify-content:flex-end;gap:8px;">
         <button class="btn btn-secondary" type="button" onclick="document.getElementById('powerModal').classList.remove('open')">Cancel</button>
-        <button class="btn btn-primary" id="btnExecutePowerCrawl" type="button"><span>⚡</span> Start Deep Extraction</button>
+        <button class="btn btn-primary" id="btnExecutePowerCrawl" type="button">Extract contacts</button>
       </div>
     </div>
   </div>
@@ -1428,7 +1437,7 @@
 <div class="modal-overlay" id="healthModal">
   <div class="modal-dialog" style="max-width:740px;">
     <div class="modal-header">
-      <h3>🛰️ Live Source Health &amp; Cache Telemetry</h3>
+      <h3>Source Health &amp; Cache</h3>
       <button class="modal-close" id="btnCloseHealthModal" type="button">&times;</button>
     </div>
     <div class="modal-body" id="healthModalContent">
@@ -1579,12 +1588,14 @@
     closeSidebar();
   });
 
-  // ── Theme Toggle (Pearl Light Default) ──────────────────
+  // ── Theme Toggle (Light Default) ────────────────────────
   function setTheme(theme) {
     document.documentElement.setAttribute('data-theme', theme);
     localStorage.setItem('leadfinder_theme_v2', theme);
-    themeLabel.textContent = theme === 'light' ? 'Pearl Light Theme' : 'Midnight Glass';
-    themeIcon.textContent = theme === 'light' ? '🌙' : '☀️';
+    themeLabel.textContent = theme === 'light' ? 'Light theme' : 'Dark theme';
+    themeIcon.innerHTML = theme === 'light'
+      ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>'
+      : '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
   }
   setTheme(localStorage.getItem('leadfinder_theme_v2') || 'light');
   themeToggleBtn.addEventListener('click', () => {
@@ -1695,7 +1706,7 @@
 
   // ── Search Controls ─────────────────────────────────────
   heroLimitSelect.addEventListener('change', () => {
-    btnHeroFindLeads.innerHTML = `<span>⚡</span> Find ${heroLimitSelect.value} Leads`;
+    btnHeroFindLeads.textContent = `Find ${heroLimitSelect.value} leads`;
   });
   [heroNicheInput, heroCityInput].forEach(el => {
     el.addEventListener('keydown', e => {
@@ -1742,7 +1753,7 @@
     kpiEmails.textContent = emails.toLocaleString();
     kpiPhones.textContent = phones.toLocaleString();
     kpiAddresses.textContent = hot.toLocaleString();
-    kpiAddressesLbl.textContent = noWeb > 0 ? `Hot Opportunities (${noWeb} No Site)` : 'Hot Money Opportunities';
+    kpiAddressesLbl.textContent = noWeb > 0 ? `Priority gaps (${noWeb} no site)` : 'High-priority gaps';
     navRecordCount.textContent = total.toLocaleString();
   }
 
@@ -1818,12 +1829,12 @@
       tableRowsBody.innerHTML = `
         <tr><td colspan="6">
           <div class="empty-state">
-            <div class="empty-well">${allLeads.length ? '🔍' : '⚡'}</div>
-            <h3>${allLeads.length ? 'No matching leads for this filter' : 'Ready to Discover Verified Leads'}</h3>
-            <p>${allLeads.length ? 'Try clearing the filter pill or search keyword to view all loaded leads.' : 'Choose a target country (or All Countries), enter a niche like Dentist, SEO, or Forex Traders, and press Find Leads.'}</p>
+            <div class="empty-well" style="color:var(--ink-muted);"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></div>
+            <h3>${allLeads.length ? 'No matching results' : 'No leads loaded yet'}</h3>
+            <p>${allLeads.length ? 'Clear the active filter or search term to see all loaded businesses.' : 'Choose a country (or All countries), enter an industry keyword, and click Find leads.'}</p>
             ${allLeads.length
-              ? `<button class="btn btn-secondary" type="button" onclick="document.querySelector('#moneyFilterBar [data-filter=all]').click()">Show All Leads</button>`
-              : `<button class="btn btn-primary" type="button" onclick="document.getElementById('btnHeroFindLeads').click()"><span>⚡</span> Find Leads Now</button>`}
+              ? `<button class="btn btn-secondary" type="button" onclick="document.querySelector('#moneyFilterBar [data-filter=all]').click()">Show all</button>`
+              : `<button class="btn btn-primary" type="button" onclick="document.getElementById('btnHeroFindLeads').click()">Find leads</button>`}
           </div>
         </td></tr>`;
       return;
@@ -1855,7 +1866,7 @@
           </td>
           <td style="white-space:nowrap;">
             <span class="tier-badge ${tierClass(tier)}">
-              ${tier === 'Hot Money' ? '🔥' : tier === 'High Value' ? '💰' : '●'} ${escHtml(tier)} · <span class="mono">${oppScore}</span>
+              ${escHtml(tier === 'Hot Money' ? 'Priority' : tier)} · <span class="mono">${oppScore}</span>
             </span>
           </td>
           <td>
@@ -1875,9 +1886,9 @@
           </td>
           <td style="text-align:right;white-space:nowrap;">
             <div style="display:inline-flex;gap:5px;">
-              ${l.whatsapp_url ? `<a class="btn btn-secondary" style="padding:4px 8px;font-size:0.74rem;" href="${escHtml(l.whatsapp_url)}" target="_blank" rel="noopener" title="Open WhatsApp">💬</a>` : ''}
-              ${mailHref ? `<a class="btn btn-secondary" style="padding:4px 8px;font-size:0.74rem;" href="${escHtml(mailHref)}" title="Send Email">✉️</a>` : ''}
-              <button class="btn btn-secondary" type="button" style="padding:4px 9px;font-size:0.74rem;" onclick="viewLeadDetail(${startIdx + idx})">Pitch</button>
+              ${l.whatsapp_url ? `<a class="btn btn-secondary" style="padding:4px 8px;font-size:0.74rem;" href="${escHtml(l.whatsapp_url)}" target="_blank" rel="noopener" title="Open WhatsApp">WA</a>` : ''}
+              ${mailHref ? `<a class="btn btn-secondary" style="padding:4px 8px;font-size:0.74rem;" href="${escHtml(mailHref)}" title="Send Email">Email</a>` : ''}
+              <button class="btn btn-secondary" type="button" style="padding:4px 9px;font-size:0.74rem;" onclick="viewLeadDetail(${startIdx + idx})">Details</button>
             </div>
           </td>
         </tr>`;
@@ -1939,7 +1950,7 @@
 
       const ms = data.money_summary || {};
       const secs = data.execution_time_seconds ?? '?';
-      const summary = `${country}${city ? ' · ' + city : ''} · ${niche} · ${secs}s · ${ms.hot_money_count || 0} Hot Money · ${ms.no_website_count || 0} No Website · ${ms.hiring_count || 0} Hiring`;
+      const summary = `${country}${city ? ' · ' + city : ''} · ${niche} · ${secs}s · ${ms.hot_money_count || 0} priority · ${ms.no_website_count || 0} no site · ${ms.hiring_count || 0} hiring`;
       explorerSubtitle.textContent = summary;
       explorerMeta.textContent = summary;
 
@@ -1950,7 +1961,7 @@
       renderList();
     } finally {
       btnHeroFindLeads.disabled = false;
-      btnHeroFindLeads.innerHTML = `<span>⚡</span> Find ${heroLimitSelect.value} Leads`;
+      btnHeroFindLeads.textContent = `Find ${heroLimitSelect.value} leads`;
       setTimeout(() => {
         heroProgressOverlay.classList.remove('active');
         heroProgressFill.style.width = '0%';
@@ -2012,8 +2023,8 @@
           <div style="font-size:0.66rem;color:var(--ink-muted);text-transform:uppercase;font-weight:700;">Website</div>
           <div style="font-size:0.84rem;">${website ? `<a href="${escHtml(website)}" target="_blank" rel="noopener" style="color:var(--cobalt);font-weight:600;">${escHtml(l.domain || website)}</a>` : '<span style="color:var(--coral);font-weight:700;">No website listed — verify &amp; pitch</span>'}</div>
         </div>
-        <div style="font-size:0.78rem;color:var(--ink-soft);">📍 ${escHtml(city || '—')}</div>
-        ${tech.length ? `<div style="font-size:0.75rem;color:var(--ink-soft);">🛠️ ${tech.map(t => `<span class="tag-mini" style="margin-right:4px;">${escHtml(t)}</span>`).join('')}</div>` : ''}
+        <div style="font-size:0.78rem;color:var(--ink-soft);"><strong>Location:</strong> ${escHtml(city || '—')}</div>
+        ${tech.length ? `<div style="font-size:0.75rem;color:var(--ink-soft);"><strong>Tech:</strong> ${tech.map(t => `<span class="tag-mini" style="margin-right:4px;">${escHtml(t)}</span>`).join('')}</div>` : ''}
         ${(socials.linkedin || socials.instagram || socials.facebook) ? `
           <div style="display:flex;gap:12px;font-size:0.78rem;font-weight:600;">
             ${socials.linkedin ? `<a href="${escHtml(socials.linkedin)}" target="_blank" rel="noopener" style="color:var(--cobalt);">LinkedIn</a>` : ''}
@@ -2031,8 +2042,8 @@
 
       <div style="display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;">
         ${pitchText ? `<button class="btn btn-secondary" type="button" onclick="copyToClipboard('${escAttr(pitchText)}', 'Pitch')">Copy Pitch</button>` : ''}
-        ${l.whatsapp_url ? `<a class="btn btn-secondary" href="${escHtml(l.whatsapp_url)}" target="_blank" rel="noopener">💬 WhatsApp</a>` : ''}
-        ${mailHref ? `<a class="btn btn-primary" href="${escHtml(mailHref)}">✉️ Send Email</a>` : ''}
+        ${l.whatsapp_url ? `<a class="btn btn-secondary" href="${escHtml(l.whatsapp_url)}" target="_blank" rel="noopener">WhatsApp</a>` : ''}
+        ${mailHref ? `<a class="btn btn-primary" href="${escHtml(mailHref)}">Send email</a>` : ''}
         <button class="btn btn-secondary" type="button" onclick="document.getElementById('leadDetailModal').classList.remove('open')">Close</button>
       </div>`;
     leadDetailModal.classList.add('open');
@@ -2069,7 +2080,7 @@
       showToast('Bulk Crawl Error', e.message, 'error');
     } finally {
       btnExecutePowerCrawl.disabled = false;
-      btnExecutePowerCrawl.innerHTML = '<span>⚡</span> Start Deep Extraction';
+      btnExecutePowerCrawl.textContent = 'Extract contacts';
     }
   });
 
@@ -2133,10 +2144,10 @@
     efTabBulk.classList.toggle('active', mode === 'bulk');
     efTabValidate.classList.toggle('active', mode === 'validate');
     efOptCrawl.closest('label').style.display = mode === 'validate' ? 'none' : 'flex';
-    btnRunEmailFinder.innerHTML =
-      mode === 'single' ? '<span>🔍</span> Find Work Email'
-      : mode === 'bulk' ? '<span>🔍</span> Find Bulk Emails'
-      : '<span>🛡️</span> Validate Email(s)';
+    btnRunEmailFinder.textContent =
+      mode === 'single' ? 'Find work email'
+      : mode === 'bulk' ? 'Find bulk emails'
+      : 'Validate emails';
   }
   efTabSingle.addEventListener('click', () => setEfMode('single'));
   efTabBulk.addEventListener('click', () => setEfMode('bulk'));
@@ -2175,14 +2186,14 @@
           <span><strong>Pattern:</strong> ${escHtml(r.detected_pattern || 'Not detected')}</span>
           <span><strong>Time:</strong> ${escHtml(r.latency_ms)}ms</span>
         </div>
-        ${r.smtp_note ? `<div style="margin-top:6px;font-size:0.73rem;color:var(--ink-muted);font-style:italic;">ℹ️ ${escHtml(r.smtp_note)}</div>` : ''}
+        ${r.smtp_note ? `<div style="margin-top:6px;font-size:0.73rem;color:var(--ink-muted);">${escHtml(r.smtp_note)}</div>` : ''}
         ${obs}
       </div>`;
   }
 
   function renderEfValidate(results, filteredCount = 0) {
     const infoBar = filteredCount > 0
-      ? `<div style="margin-bottom:8px;padding:7px 11px;border-radius:10px;background:var(--amber-bg);color:var(--amber);font-size:0.75rem;font-weight:600;">🛡️ Automatically hid ${escHtml(filteredCount)} invalid / disposable / no-MX email(s) — showing only quality data.</div>`
+      ? `<div style="margin-bottom:8px;padding:7px 11px;border-radius:10px;background:var(--amber-bg);color:var(--amber);font-size:0.75rem;font-weight:600;">Filtered out ${escHtml(filteredCount)} invalid, disposable, or no-MX email(s).</div>`
       : '';
     if (!results.length) {
       efResultsArea.innerHTML = `${infoBar}<div style="padding:12px;border-radius:12px;background:var(--well-bg);font-size:0.8rem;color:var(--ink-muted);">No valid emails found (all checked addresses failed syntax, MX, or mailbox validation).</div>`;
