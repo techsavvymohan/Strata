@@ -96,70 +96,59 @@ class MexicoDenueAdapter(SourceAdapter):
             except Exception:
                 pass
 
-        # 2. Fast Free Open Commercial Engine (Photon + Nominatim fallback)
+        # 2. Fast Free Open Commercial Engine (shared cached Photon + Nominatim fallback)
         if not candidates:
-            try:
-                ph_url = f"https://photon.komoot.io/api/?q={urllib.parse.quote(query + ' ' + target_city)}&limit={limit}"
-                r_ph = requests.get(ph_url, headers={"User-Agent": "LeadFinder-MX/2.0"}, timeout=(0.8, 1.8))
-                if r_ph.status_code == 200:
-                    for f in r_ph.json().get("features", []):
-                        p = f.get("properties", {})
-                        c_name = clean_company_name(p.get("name", ""))
-                        if not c_name or len(c_name) < 2:
-                            continue
-                        street = f"{p.get('street', '')} {p.get('housenumber', '')}".strip()
-                        loc_city = p.get("city") or p.get("town") or target_city
-                        full_addr = ", ".join(filter(None, [street, loc_city, p.get("state", ""), "Mexico"]))
-                        candidates.append(CandidateBusiness(
-                            name=c_name,
-                            website=p.get("website", ""),
-                            phone=p.get("phone", ""),
-                            email=p.get("email", ""),
-                            address=full_addr or f"{target_city}, Mexico",
-                            city=loc_city,
-                            region=p.get("state", ""),
-                            postal_code=p.get("postcode", ""),
-                            country_code="MX",
-                            industry=query,
-                            source_id="mexico_denue",
-                            source_url="https://www.inegi.org.mx",
-                            confidence=0.90
-                        ))
-            except Exception:
-                pass
+            from ..http_client import photon_search, nominatim_search
+            for f in photon_search(f"{query} {target_city}", limit=limit):
+                p = f.get("properties", {}) or {}
+                c_name = clean_company_name(p.get("name", ""))
+                if not c_name or len(c_name) < 2:
+                    continue
+                street = f"{p.get('street', '')} {p.get('housenumber', '')}".strip()
+                loc_city = p.get("city") or p.get("town") or target_city
+                full_addr = ", ".join(filter(None, [street, loc_city, p.get("state", ""), "Mexico"]))
+                candidates.append(CandidateBusiness(
+                    name=c_name,
+                    website=p.get("website", ""),
+                    phone=p.get("phone", ""),
+                    email=p.get("email", ""),
+                    address=full_addr or f"{target_city}, Mexico",
+                    city=loc_city,
+                    region=p.get("state", ""),
+                    postal_code=p.get("postcode", ""),
+                    country_code="MX",
+                    industry=query,
+                    source_id="mexico_denue",
+                    source_url="https://www.inegi.org.mx",
+                    confidence=0.90,
+                ))
 
-        # Nominatim fallback if Photon timed out or yielded nothing
         if not candidates:
-            try:
-                nom_url = f"https://nominatim.openstreetmap.org/search?q={urllib.parse.quote(query + ' ' + target_city)}&countrycodes=mx&format=jsonv2&addressdetails=1&extratags=1&limit={limit}"
-                r_nom = requests.get(nom_url, headers={"User-Agent": "LeadFinder-MX/2.0"}, timeout=(1.0, 2.5))
-                if r_nom.status_code == 200:
-                    for pl in r_nom.json():
-                        p_name = clean_company_name(pl.get("name") or pl.get("display_name", "").split(",")[0])
-                        if not p_name or len(p_name) < 2:
-                            continue
-                        addr = pl.get("address", {})
-                        loc_city = addr.get("city") or addr.get("town") or target_city
-                        street = f"{addr.get('road', '')} {addr.get('house_number', '')}".strip()
-                        extratags = pl.get("extratags", {})
-                        full_addr = ", ".join(filter(None, [street, loc_city, addr.get("state", ""), "Mexico"]))
-                        candidates.append(CandidateBusiness(
-                            name=p_name,
-                            website=extratags.get("website") or "",
-                            phone=extratags.get("phone") or "",
-                            email=extratags.get("email") or "",
-                            address=full_addr or f"{target_city}, Mexico",
-                            city=loc_city,
-                            region=addr.get("state", ""),
-                            postal_code=addr.get("postcode", ""),
-                            country_code="MX",
-                            industry=query,
-                            source_id="mexico_denue",
-                            source_url="https://www.inegi.org.mx",
-                            confidence=0.90
-                        ))
-            except Exception:
-                pass
+            from ..http_client import nominatim_search
+            for pl in nominatim_search(f"{query} {target_city}", country_code="mx", limit=limit):
+                p_name = clean_company_name(pl.get("name") or pl.get("display_name", "").split(",")[0])
+                if not p_name or len(p_name) < 2:
+                    continue
+                addr = pl.get("address", {}) or {}
+                loc_city = addr.get("city") or addr.get("town") or target_city
+                street = f"{addr.get('road', '')} {addr.get('house_number', '')}".strip()
+                extratags = pl.get("extratags", {}) or {}
+                full_addr = ", ".join(filter(None, [street, loc_city, addr.get("state", ""), "Mexico"]))
+                candidates.append(CandidateBusiness(
+                    name=p_name,
+                    website=extratags.get("website") or "",
+                    phone=extratags.get("phone") or "",
+                    email=extratags.get("email") or "",
+                    address=full_addr or f"{target_city}, Mexico",
+                    city=loc_city,
+                    region=addr.get("state", ""),
+                    postal_code=addr.get("postcode", ""),
+                    country_code="MX",
+                    industry=query,
+                    source_id="mexico_denue",
+                    source_url="https://www.inegi.org.mx",
+                    confidence=0.90,
+                ))
 
         duration_ms = (time.time() - start_time) * 1000
         if candidates:

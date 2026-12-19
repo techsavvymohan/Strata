@@ -10,6 +10,7 @@ import urllib.parse
 from typing import Dict, Any, Optional, Tuple
 
 try:
+    # pyrefly: ignore[missing-import]
     import phonenumbers
     HAS_PHONENUMBERS = True
 except Exception:
@@ -22,13 +23,23 @@ EMAIL_REGEX = re.compile(r'^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$')
 JUNK_EMAIL_PATTERNS = [
     "duckduckgo.com", "google.com", "bing.com", "microsoft.com", "w3.org", "schema.org",
     "sentry.io", "cloudflare.com", "domain.com", "example.com", "email.com", "zhihu.com", "baidu.com",
+    "system.io", "bug-reporting", "error-reporting", "merriam-webster.com", "stackoverflow.com",
+    "britannica.com", "wixpress.com", "ingest.sentry", "mailinator.com", "noreply", "no-reply",
     "matka", "satta", "dpboss", "claude.ai",
-    "png", "jpg", "jpeg", "gif", "css", "js", "woff", "svg", "noreply", "no-reply"
 ]
+
+_JUNK_EMAIL_EXTS = (
+    ".png", ".jpg", ".jpeg", ".gif", ".webp", ".avif", ".svg", ".ico",
+    ".css", ".js", ".woff", ".woff2", ".ttf", ".eot", ".mp4", ".mp3", ".pdf", ".zip",
+)
+_HEX_LOCAL_RE = re.compile(r"^[a-f0-9]{16,}$", re.IGNORECASE)
+_IMAGE_AT_RE = re.compile(r"@\d+[xw]\b", re.IGNORECASE)
+_PLACEHOLDER_LOCALS = {"empty", "test", "example", "user", "name", "email", "yourname", "placeholder", "null", "none", "undefined"}
 
 
 GLOBAL_DOMAIN_BLOCKLIST = {
-    "google.com", "bing.com", "microsoft.com", "yahoo.com", "msn.com", "live.com", "office.com", "skype.com",
+    "google.com", "google.co.in", "google.de", "google.co.uk", "google.fr", "google.ca", "google.com.au",
+    "bing.com", "microsoft.com", "yahoo.com", "msn.com", "live.com", "office.com", "skype.com",
     "wikipedia.org", "wikimedia.org", "wiktionary.org", "wikivoyage.org", "zhihu.com", "baidu.com",
     "youtube.com", "facebook.com", "instagram.com", "twitter.com", "x.com", "linkedin.com", "tiktok.com",
     "pinterest.com", "reddit.com", "quora.com", "amazon.com", "ebay.com", "apple.com", "github.com",
@@ -38,7 +49,26 @@ GLOBAL_DOMAIN_BLOCKLIST = {
     "cars.com", "autotrader.com", "cargurus.com", "lonelyplanet.com", "wikitravel.org", "visitlisbon.com",
     "matka-fun.io", "sikka999.com", "dpboss.net", "dpboss.in", "claude.ai", "anthropic.com",
     "animesalttv.to", "anime-planet.com", "9anime.tech", "animesalt.pro", "anidb.app", "plex.tv",
-    "411.ca", "canada411.ca", "ozbargain.com.au", "ozbargain.au"
+    "411.ca", "canada411.ca", "ozbargain.com.au", "ozbargain.au",
+    # Dictionaries, Q&A, encyclopedias, aggregators, directories (NOT business official sites)
+    "merriam-webster.com", "britannica.com", "dictionary.com", "collinsdictionary.com", "cambridge.org",
+    "stackoverflow.com", "stackexchange.com", "wisecleaner.com", "medium.com",
+    "gelbeseiten.de", "yell.com", "goudengids.nl", "pagesjaunes.fr", "yellowpages.com",
+    "yellowpages.com.au", "yellowpages.ca", "yellow.co.nz", "seccionamarilla.com.mx",
+    "ezlocal.com", "hotfrog.com", "cylex.de", "cylex.us", "europages.co.uk", "kompass.com",
+    "avvo.com", "martindale.com", "lawyers.com", "superlawyers.com", "jameda.de",
+    "doctolib.de", "doctolib.fr", "zocdoc.com", "healthgrades.com", "webmd.com",
+    "zoominfo.com", "apollo.io", "rocketreach.co", "dnb.com", "opencorporates.com",
+    "clutch.co", "glassdoor.com", "indeed.com", "trustpilot.com",
+    # Major finance / forex media & forum portals (NOT individual business lead sites)
+    "investing.com", "forexfactory.com", "tradingview.com", "babypips.com",
+    "investopedia.com", "fxstreet.com", "dailyfx.com", "myfxbook.com",
+    "marketwatch.com", "bloomberg.com", "reuters.com", "cnbc.com", "forbes.com",
+    "nerdwallet.com", "bankrate.com", "forex.com",
+    # Messaging / translation / cloud login portals (NOT business lead sites)
+    "whatsapp.com", "reverso.net", "wordreference.com", "linguee.com",
+    "thesaurus.com", "urbandictionary.com", "deepl.com", "cloud.microsoft",
+    "microsoftonline.com", "sharepoint.com", "windows.net", "office365.com",
 }
 
 
@@ -54,6 +84,11 @@ def normalize_domain(url_or_domain: str) -> str:
     try:
         parsed = urllib.parse.urlparse(val)
         domain = parsed.netloc or parsed.path.split("/")[0]
+        if "@" in domain:
+            # Strip URL userinfo or reject bare email addresses accidentally placed in website tags
+            if val.startswith("mailto:") or not ("/" in str(url_or_domain).strip() and "http" in str(url_or_domain).lower()):
+                return ""
+            domain = domain.rsplit("@", 1)[-1]
         if ":" in domain:
             domain = domain.split(":")[0]
         if domain.startswith("www."):
@@ -80,20 +115,32 @@ def is_valid_lead_domain(domain: str) -> bool:
 
 def normalize_email(email_str: str) -> str:
     """
-    Normalizes email to lowercase, strips trailing punctuation, and validates format.
+    Normalizes email to lowercase, strips trailing punctuation, and strictly rejects
+    image filenames (e.g. foo@359w.webp), hex bug-report hashes, placeholders, and junk domains.
     """
     if not email_str:
         return ""
     clean = str(email_str).strip().lower()
     clean = re.sub(r'^[<"\'(\[]+|[>"\'\)\]\.,;]+$', '', clean)
-    
-    if not EMAIL_REGEX.match(clean):
+
+    if len(clean) > 120 or not EMAIL_REGEX.match(clean):
         return ""
-        
-    domain_part = clean.split("@")[-1]
+    if _IMAGE_AT_RE.search(clean) or clean.endswith(_JUNK_EMAIL_EXTS):
+        return ""
+
+    local_part, domain_part = clean.split("@", 1)
+    if not local_part or local_part.startswith(".") or local_part.endswith(".") or ".." in local_part:
+        return ""
+    if local_part in _PLACEHOLDER_LOCALS or _HEX_LOCAL_RE.match(local_part):
+        return ""
+    if any(local_part.startswith(p) for p in ("noreply", "no-reply", "donotreply", "do-not-reply", "mailer-daemon", "postmaster")):
+        return ""
     if any(junk in domain_part for junk in JUNK_EMAIL_PATTERNS):
         return ""
-        
+    # Require valid alphabetic TLD of 2..12 chars
+    tld = domain_part.rsplit(".", 1)[-1]
+    if not (2 <= len(tld) <= 12 and tld.isalpha()):
+        return ""
     return clean
 
 
@@ -121,16 +168,17 @@ def normalize_phone(raw_phone: str, country_code: str = "US") -> Tuple[str, str,
     if len(digit_only) < 7 or len(digit_only) > 13:
         return "", "", "invalid"
 
-    # Use phonenumbers library if available
+    # Use phonenumbers library if available (strict validity check rejects SVG/CSS/ID digit junk!)
     if HAS_PHONENUMBERS:
         try:
-            # If no leading +, assume regional default
-            parsed = phonenumbers.parse(raw, c_code)
-            if phonenumbers.is_possible_number(parsed):
+            # For international +numbers or GLOBAL mode, parse with region=None so all countries work!
+            parse_region = None if (raw.startswith("+") or c_code == "GLOBAL") else c_code
+            parsed = phonenumbers.parse(raw, parse_region)
+            if phonenumbers.is_valid_number(parsed):
                 e164 = phonenumbers.format_number(parsed, phonenumbers.PhoneNumberFormat.E164)
                 national = phonenumbers.format_number(parsed, phonenumbers.PhoneNumberFormat.INTERNATIONAL)
                 num_type_enum = phonenumbers.number_type(parsed)
-                
+
                 type_map = {
                     phonenumbers.PhoneNumberType.MOBILE: "mobile",
                     phonenumbers.PhoneNumberType.FIXED_LINE: "business_landline",
@@ -139,11 +187,11 @@ def normalize_phone(raw_phone: str, country_code: str = "US") -> Tuple[str, str,
                     phonenumbers.PhoneNumberType.VOIP: "voip"
                 }
                 phone_type = type_map.get(num_type_enum, "business_phone")
-                # Final check on e164 length
                 if 8 <= len(re.sub(r'[^\d]', '', e164)) <= 14:
                     return e164, national, phone_type
+            return "", "", "invalid"
         except Exception:
-            pass
+            return "", "", "invalid"
 
     # Fallback heuristic normalization
     if cleaned_digits.startswith("+"):
@@ -175,7 +223,10 @@ _GENERIC_UI_WORDS = {
     "law news", "legal news", "daily news", "the news", "news journal",
     "law and criminal justice", "lawand criminal justice",
     "legal", "law", "lawyer", "lawyers", "doctor", "doctors", "dentist", "dentists",
-    "accountant", "accountants", "plumber", "plumbers", "business", "company"
+    "accountant", "accountants", "plumber", "plumbers", "business", "company",
+    "restaurante", "restaurant", "cafe", "bakery", "hotel", "clinic", "pharmacy",
+    "certified public accountant", "public accountant", "cpa", "tax advisor",
+    "zahnarzt", "zahnarztpraxis", "dentiste", "cabinet dentaire", "rechtsanwalt", "solicitor", "avocat"
 }
 
 _JUNK_VERBS_AND_TOPICS = re.compile(
@@ -186,6 +237,7 @@ _JUNK_VERBS_AND_TOPICS = re.compile(
     r'matka|satta|dpboss|kalyan|gambling|casino|lottery|poker|betting|'
     r'wildflower|botany|glechoma|legislation|parliament|parliamentary|'
     r'terms of service|privacy policy|legal notices|terms of use|terms & conditions|'
+    r'definition, types|meaning in|types, & facts|'
     r'scsi disk|geratemanager|gerätemanager|device manager|windows 11|windows 10|microsoft support|'
     r'gas mileage|fuel economy|mpg\b|miles per gallon|'
     r'download github|github desktop|install now|click here|'
@@ -303,16 +355,23 @@ def extract_person_name_from_email(email_str: str) -> str:
     if not is_valid_lead_domain(domain_part) or any(j in domain_part for j in JUNK_EMAIL_PATTERNS):
         return ""
     
-    # Generic prefixes
+    # Generic prefixes (multi-language)
     generic_prefixes = {
-        "info", "support", "admin", "contact", "sales", "office", "service",
-        "billing", "help", "team", "inquiries", "inquiry", "media", "press",
-        "reception", "frontdesk", "general", "mail", "postmaster", "webmaster",
-        "hello", "enquiry", "enquiries", "legal", "feedback", "careers", "jobs",
-        "accounts", "accounting", "marketing", "operations", "customercare", "booking",
-        "bookings", "reservations", "clients", "membership", "registry", "tribunals"
+        "info", "support", "admin", "contact", "kontakt", "contacto", "contatti",
+        "sales", "office", "service", "services", "billing", "help", "team",
+        "inquiries", "inquiry", "media", "press", "reception", "frontdesk",
+        "general", "mail", "email", "postmaster", "webmaster", "hello", "hi",
+        "bonjour", "accueil", "hola", "algemeen", "praktijk", "praxis", "kanzlei",
+        "termine", "termin", "verwaltung", "datenschutz", "impressum", "kundenservice",
+        "enquiry", "enquiries", "legal", "feedback", "careers", "jobs",
+        "accounts", "accounting", "marketing", "operations", "customercare",
+        "booking", "bookings", "reservations", "clients", "membership", "registry", "tribunals",
+        "berlin", "london", "paris", "munich", "hamburg", "dahlem", "mitte", "charlottenburg",
+        "newyork", "austin", "chicago", "sydney", "melbourne", "auckland", "amsterdam", "toronto",
     }
-    if local_part in generic_prefixes or any(local_part.startswith(p) for p in ["noreply", "no-reply", "donotreply"]):
+    if _HEX_LOCAL_RE.match(local_part) or local_part in _PLACEHOLDER_LOCALS:
+        return ""
+    if local_part in generic_prefixes or any(local_part.startswith(p) for p in ["noreply", "no-reply", "donotreply", "bug-report", "error-report"]):
         return ""
         
     # Split by dot, underscore, or hyphen

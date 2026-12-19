@@ -66,7 +66,18 @@ class TestSecurityAndExport(unittest.TestCase):
             self.assertEqual(resp.status, 200)
             self.assertIn("text/html", resp.headers.get("Content-Type", ""))
             content = resp.read().decode("utf-8")
-            self.assertIn("LeadFinder AI", content)
+            self.assertIn("Strata", content)
+
+    def test_landing_page_served(self):
+        """Verify that landing.html is served at / and /landing.html (GET & HEAD)."""
+        for p in ("/", "/landing.html"):
+            with urlopen(Request(f"{self.base_url}{p}")) as resp:
+                self.assertEqual(resp.status, 200)
+                content = resp.read().decode("utf-8")
+                self.assertIn("Strata", content)
+                self.assertIn("/dashboard.html", content)
+            with urlopen(Request(f"{self.base_url}{p}", method="HEAD")) as resp:
+                self.assertEqual(resp.status, 200)
 
     def test_stats_telemetry(self):
         """Verify that /api/stats returns active session telemetry."""
@@ -78,6 +89,7 @@ class TestSecurityAndExport(unittest.TestCase):
             self.assertIn("uptime_seconds", data)
             self.assertIn("total_searches", data)
             self.assertIn("healthy_sources_count", data)
+            self.assertGreater(data["healthy_sources_count"], 0)
 
     def test_pdf_export_endpoint(self):
         """Verify that /api/export-pdf produces real binary PDF data."""

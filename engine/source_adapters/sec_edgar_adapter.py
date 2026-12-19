@@ -96,41 +96,41 @@ def _load_company_list() -> List[dict]:
 
 
 def _fetch_company_details(cik_int: int) -> Optional[dict]:
-    """Fetch detailed company info including phone, address, website from EDGAR submissions API."""
+    """Fetch detailed company info including phone, address, website from EDGAR submissions API (pooled + cached)."""
+    from ..http_client import get_json
     cik_padded = str(cik_int).zfill(10)
-    headers = {"User-Agent": "LeadFinder-AI CorporateSearch/1.0 (research-tool@leadfinder.local)"}
-    try:
-        r = requests.get(
-            f"https://data.sec.gov/submissions/CIK{cik_padded}.json",
-            headers=headers, timeout=4
-        )
-        if r.status_code == 200:
-            d = r.json()
-            phone = d.get("phone", "")
-            website = d.get("website", "") or d.get("investorWebsite", "")
-            addr = d.get("addresses", {}).get("business", {})
-            city = (addr.get("city") or "").title()
-            state = addr.get("stateOrCountry", "")
-            street = addr.get("street1", "")
-            zip_code = addr.get("zipCode", "")
-            sic = str(d.get("sic", ""))
-            sic_desc = d.get("sicDescription", "") or SIC_LABELS.get(sic, "Business")
-            # Only include US-based companies (2-letter state code = US state)
-            if state and len(state) == 2 and state.isalpha():
-                return {
-                    "name": d.get("name", ""),
-                    "phone": phone,
-                    "website": website,
-                    "email": "",
-                    "address": ", ".join(filter(None, [street, city, state, zip_code])),
-                    "city": city,
-                    "state": state,
-                    "sic": sic,
-                    "industry": sic_desc,
-                    "cik": cik_int,
-                }
-    except Exception:
-        pass
+    headers = {"User-Agent": "LeadFinder-AI CorporateSearch/2.0 (research-tool@leadfinder.local)"}
+    d = get_json(
+        f"https://data.sec.gov/submissions/CIK{cik_padded}.json",
+        headers=headers,
+        timeout=(1.0, 3.0),
+        cache_ttl=3600.0,
+        host_cooldown=60.0,
+    )
+    if not isinstance(d, dict):
+        return None
+    phone = d.get("phone", "")
+    website = d.get("website", "") or d.get("investorWebsite", "")
+    addr = d.get("addresses", {}).get("business", {})
+    city = (addr.get("city") or "").title()
+    state = addr.get("stateOrCountry", "")
+    street = addr.get("street1", "")
+    zip_code = addr.get("zipCode", "")
+    sic = str(d.get("sic", ""))
+    sic_desc = d.get("sicDescription", "") or SIC_LABELS.get(sic, "Business")
+    if state and len(state) == 2 and state.isalpha():
+        return {
+            "name": d.get("name", ""),
+            "phone": phone,
+            "website": website,
+            "email": "",
+            "address": ", ".join(filter(None, [street, city, state, zip_code])),
+            "city": city,
+            "state": state,
+            "sic": sic,
+            "industry": sic_desc,
+            "cik": cik_int,
+        }
     return None
 
 
@@ -170,35 +170,73 @@ class SecEdgarAdapter(SourceAdapter):
         if (country_code or "US").upper() != "US":
             return candidates
 
-        # Step 1: Load company list (cached after first load ~8s, then instant)
-        company_list = _load_company_list()
-        if not company_list:
-            self.record_failure("Failed to load EDGAR company list")
-            return candidates
-
-        # Step 2: Query & City Filters
+        # Step 1: Query & City Filters
         clean_q = (query or "").strip().lower()
         city_filter = city.strip().lower() if city and city.strip() else ""
         GENERIC_TERMS = {"", "all", "business", "businesses", "leads", "corporate", "corporations", "company", "companies", "professional", "professionals", "people", "contacts", "services", "commercial", "office", "inc", "llc", "firm", "group"}
 
-        # Step 3: Filter company list by query keywords for targeted high-hit yield
+        # Step 2: Try fast SEC EFTS full-text filing search FIRST for specific niches (len >= 4 or multi-word)
+        # Skip short acronyms like "seo" which match unrelated 10-K bank filings (e.g. "SEOs" / officer names).
         target_sample_size = min(max(limit * 3, 30), 200)
-        if clean_q and clean_q not in GENERIC_TERMS:
-            q_words = [w for w in clean_q.split() if len(w) > 2]
-            matching_companies = [
-                e for e in company_list
-                if any(w in e.get("title", "").lower() for w in q_words) or clean_q in e.get("title", "").lower()
-            ]
-            if len(matching_companies) >= limit:
-                sample = matching_companies[:target_sample_size]
-            else:
-                remaining = target_sample_size - len(matching_companies)
-                other_companies = [e for e in company_list if e not in matching_companies]
-                sample = matching_companies + random.sample(other_companies, min(remaining, len(other_companies)))
-        else:
-            sample = random.sample(company_list, min(target_sample_size, len(company_list)))
+        efts_ciks: List[int] = []
+        is_specific_for_efts = clean_q and clean_q not in GENERIC_TERMS and (len(clean_q) >= 4 or " " in clean_q)
+        if is_specific_for_efts:
+            try:
+                import urllib.parse
+                from ..http_client import get_json
+                exact_q = f'"{clean_q}"' if " " in clean_q else clean_q
+                efts_url = f"https://efts.sec.gov/LATEST/search-index?q={urllib.parse.quote(exact_q)}&forms=10-K"
+                efts_data = get_json(
+                    efts_url,
+                    headers={"User-Agent": "LeadFinder-AI CorporateSearch/2.0 (research-tool@leadfinder.local)"},
+                    timeout=(1.2, 3.0),
+                    cache_ttl=3600.0,
+                    host_cooldown=60.0,
+                )
+                seen_c = set()
+                for hit in (efts_data.get("hits", {}).get("hits", []) if isinstance(efts_data, dict) else []):
+                    src = hit.get("_source", {}) or {}
+                    for cik_str in (src.get("ciks") or []):
+                        try:
+                            ci = int(str(cik_str).lstrip("0") or "0")
+                            if ci and ci not in seen_c:
+                                seen_c.add(ci)
+                                efts_ciks.append(ci)
+                        except ValueError:
+                            pass
+                    if len(efts_ciks) >= min(limit * 2, 24):
+                        break
+            except Exception:
+                pass
 
-        ciks_to_fetch = [int(entry["cik"]) for entry in sample if entry.get("cik")]
+        # Step 3: Load company tickers list only if EFTS returned fewer than needed
+        sample = []
+        if len(efts_ciks) < limit:
+            company_list = _load_company_list()
+            if not company_list and not efts_ciks:
+                self.record_failure("Failed to load EDGAR company list")
+                return candidates
+            if clean_q and clean_q not in GENERIC_TERMS and company_list:
+                q_words = [w for w in clean_q.split() if len(w) > 2]
+                matching_companies = [
+                    e for e in company_list
+                    if any(w in e.get("title", "").lower() for w in q_words) or clean_q in e.get("title", "").lower()
+                ]
+                if len(matching_companies) >= limit:
+                    sample = matching_companies[:target_sample_size]
+                elif efts_ciks:
+                    sample = matching_companies
+                else:
+                    remaining = target_sample_size - len(matching_companies)
+                    other_companies = [e for e in company_list if e not in matching_companies]
+                    sample = matching_companies + random.sample(other_companies, min(remaining, len(other_companies)))
+            elif company_list:
+                sample = random.sample(company_list, min(target_sample_size, len(company_list)))
+
+        ciks_to_fetch = list(dict.fromkeys(
+            efts_ciks + [int(entry["cik"]) for entry in sample if entry.get("cik")]
+        ))[:40]
+        efts_cik_set = set(efts_ciks)
 
         # Step 4: Fetch details concurrently with early break once target met
         workers = min(len(ciks_to_fetch), 25)
@@ -214,6 +252,7 @@ class SecEdgarAdapter(SourceAdapter):
                             city_match = not city_filter or (city_filter in details.get("city", "").lower() or city_filter in details.get("address", "").lower())
                             GENERIC_TERMS = {"", "all", "business", "businesses", "leads", "corporate", "corporations", "company", "companies", "professional", "professionals", "people", "contacts", "services", "commercial", "office", "inc", "llc", "firm", "group"}
                             query_match = not clean_q or clean_q in GENERIC_TERMS or (
+                                futures.get(f) in efts_cik_set or
                                 clean_q in details.get("name", "").lower() or
                                 clean_q in details.get("industry", "").lower() or
                                 any(w in details.get("industry", "").lower() for w in clean_q.split())
@@ -229,9 +268,9 @@ class SecEdgarAdapter(SourceAdapter):
             except (concurrent.futures.TimeoutError, TimeoutError):
                 pass
 
-        # Combine matches first, then fallbacks if needed to fulfill target count
+        # Combine matches first; only backfill unrelated industries for generic queries
         final_details = matched_list
-        if len(final_details) < limit:
+        if len(final_details) < limit and (not clean_q or clean_q in GENERIC_TERMS):
             needed = limit - len(final_details)
             final_details.extend(fallback_list[:needed])
 

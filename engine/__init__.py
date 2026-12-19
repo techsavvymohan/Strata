@@ -7,6 +7,7 @@ AGENT_REACH_PATH = os.path.join(PROJECT_ROOT, "agent_reach_repo")
 if os.path.isdir(AGENT_REACH_PATH) and AGENT_REACH_PATH not in sys.path:
     sys.path.insert(0, AGENT_REACH_PATH)
 
+from . import http_client
 from .country_intelligence import COUNTRY_CONFIGS, get_country_config, get_localized_synonyms
 from .orchestrator import LeadFinderOrchestrator
 from .source_adapters import GLOBAL_HEALTH_MANAGER

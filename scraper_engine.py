@@ -46,32 +46,45 @@ def smart_niche_search(
     )
 
 
-def deep_crawl_domain_contacts(website_url: str, max_pages: int = 4) -> List[Dict[str, Any]]:
+def deep_crawl_domain_contacts(website_url: str, max_pages: int = 4, country_code: str = "US") -> List[Dict[str, Any]]:
     """
     Crawls an official company domain for publicly available business contact information.
+    Returns one clean consolidated record per discovered email (capped to 5).
     """
-    crawler = engine.TargetedWebsiteCrawler(max_subpages_per_domain=max_pages - 1)
-    enriched = crawler.crawl_and_enrich(website_url)
-    
-    leads = []
-    emails = enriched.get("emails", [])
-    phones = enriched.get("phones", [])
-    dom = enriched.get("domain", "")
+    crawler = engine.TargetedWebsiteCrawler(max_subpages_per_domain=max(1, max_pages - 1))
+    enriched = crawler.crawl_and_enrich(website_url, country_code=country_code)
 
-    # If contacts found, package as lead objects
-    max_len = max(len(emails), len(phones), 1)
-    for i in range(max_len):
-        em = emails[i] if i < len(emails) else (emails[0] if emails else "")
-        ph = phones[i] if i < len(phones) else (phones[0] if phones else "")
-        if em or ph:
+    emails = enriched.get("emails", [])[:5]
+    phones = enriched.get("phones", [])[:3]
+    dom = enriched.get("domain", "")
+    primary_phone = phones[0] if phones else ""
+
+    leads: List[Dict[str, Any]] = []
+    if emails:
+        for em in emails:
             leads.append({
-                "name": dom.split(".")[0].title(),
-                "website": f"https://{dom}",
+                "name": dom.split(".")[0].replace("-", " ").title() if dom else website_url,
+                "website": f"https://{dom}" if dom else website_url,
                 "domain": dom,
                 "email": em,
-                "phone": ph,
-                "source": f"Website Crawl [{dom}]"
+                "phone": primary_phone,
+                "socials": enriched.get("socials", {}),
+                "tech_stack": enriched.get("tech_stack", []),
+                "signals": enriched.get("signals", {}),
+                "source": f"Website Crawl [{dom}]",
             })
+    elif primary_phone:
+        leads.append({
+            "name": dom.split(".")[0].replace("-", " ").title() if dom else website_url,
+            "website": f"https://{dom}" if dom else website_url,
+            "domain": dom,
+            "email": "",
+            "phone": primary_phone,
+            "socials": enriched.get("socials", {}),
+            "tech_stack": enriched.get("tech_stack", []),
+            "signals": enriched.get("signals", {}),
+            "source": f"Website Crawl [{dom}]",
+        })
     return leads
 
 

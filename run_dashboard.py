@@ -32,6 +32,7 @@ from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 
 import scraper_engine
 import engine
+from engine import email_finder
 
 # Global thread-safe telemetry & session metrics
 SERVER_STATS = {
@@ -42,6 +43,7 @@ SERVER_STATS = {
     "total_phones_discovered": 0,
     "pdf_exports_completed": 0,
     "bulk_scrapes_completed": 0,
+    "email_finder_lookups": 0,
 }
 
 # SSRF Blocked IP ranges & hostnames
@@ -146,12 +148,13 @@ class RealTimeLeadFinderHandler(SimpleHTTPRequestHandler):
         if not path:
             path = "/"
 
-        if path in ("/", "/dashboard.html", "/index.html"):
-            dashboard_file = os.path.join(PROJECT_DIR, "dashboard.html")
-            if os.path.isfile(dashboard_file):
+        if path in ("/", "/index.html", "/landing.html", "/dashboard.html"):
+            target_name = "dashboard.html" if path == "/dashboard.html" else "landing.html"
+            target_file = os.path.join(PROJECT_DIR, target_name)
+            if os.path.isfile(target_file):
                 self.send_response(200)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
-                self.send_header("Content-Length", str(os.path.getsize(dashboard_file)))
+                self.send_header("Content-Length", str(os.path.getsize(target_file)))
                 self.end_headers()
                 return
             else:
@@ -180,19 +183,13 @@ class RealTimeLeadFinderHandler(SimpleHTTPRequestHandler):
         if not path:
             path = "/"
 
-        # ── 1. ROUTING & REDIRECTS ──────────────────────────────
-        if path in ("/", "/index.html"):
-            self.send_response(302)
-            self.send_header("Location", "/dashboard.html")
-            self.end_headers()
-            return
-
-        # ── 2. WHITELISTED STATIC ASSETS ────────────────────────
-        if path == "/dashboard.html":
-            dashboard_file = os.path.join(PROJECT_DIR, "dashboard.html")
-            if os.path.isfile(dashboard_file):
+        # ── 1. LANDING PAGE & WHITELISTED STATIC ASSETS ─────────
+        if path in ("/", "/index.html", "/landing.html", "/dashboard.html"):
+            target_name = "dashboard.html" if path == "/dashboard.html" else "landing.html"
+            target_file = os.path.join(PROJECT_DIR, target_name)
+            if os.path.isfile(target_file):
                 try:
-                    with open(dashboard_file, "rb") as f:
+                    with open(target_file, "rb") as f:
                         content = f.read()
                     self.send_response(200)
                     self.send_header("Content-Type", "text/html; charset=utf-8")
@@ -201,10 +198,10 @@ class RealTimeLeadFinderHandler(SimpleHTTPRequestHandler):
                     self.wfile.write(content)
                     return
                 except Exception as e:
-                    self._send_json(500, {"success": False, "error": f"Failed reading dashboard: {e}"})
+                    self._send_json(500, {"success": False, "error": f"Failed reading {target_name}: {e}"})
                     return
             else:
-                self._send_json(404, {"success": False, "error": "dashboard.html not found"})
+                self._send_json(404, {"success": False, "error": f"{target_name} not found"})
                 return
 
         if path == "/favicon.ico":
@@ -226,7 +223,10 @@ class RealTimeLeadFinderHandler(SimpleHTTPRequestHandler):
         if path == "/api/stats":
             uptime = round(time.time() - SERVER_STATS["start_time"], 1)
             reports = engine.GLOBAL_HEALTH_MANAGER.get_all_health_reports()
-            healthy_sources = sum(1 for r in reports.values() if r.get("health", {}).get("status") == "healthy")
+            healthy_sources = sum(
+                1 for r in reports.values()
+                if (r.get("status") or r.get("health", {}).get("status")) == "healthy"
+            )
 
             self._send_json(200, {
                 "success": True,
@@ -239,6 +239,7 @@ class RealTimeLeadFinderHandler(SimpleHTTPRequestHandler):
                 "bulk_scrapes_completed": SERVER_STATS["bulk_scrapes_completed"],
                 "active_sources_count": len(reports),
                 "healthy_sources_count": healthy_sources,
+                "http_cache": engine.http_client.get_cache_stats(),
                 "mode": "stateless_in_memory_no_db"
             })
             return
@@ -259,7 +260,7 @@ class RealTimeLeadFinderHandler(SimpleHTTPRequestHandler):
                 if not niche:
                     niche = "People & Business Professionals"
                 city = str(body.get("city", "")).strip()
-                country = str(body.get("country", "US")).strip().upper()
+                country = str(body.get("country") or body.get("country_code") or "US").strip().upper()
                 # Strict bounds: 1 to 600 (supports bulk 500)
                 limit = min(max(int(body.get("limit", 100)), 1), 600)
                 deep_crawl = bool(body.get("deep_crawl", True))
@@ -282,6 +283,9 @@ class RealTimeLeadFinderHandler(SimpleHTTPRequestHandler):
                 self._send_json(200, result)
                 return
 
+            except ValueError as ve:
+                self._send_json(400, {"success": False, "error": str(ve)})
+                return
             except Exception as e:
                 traceback.print_exc()
                 self._send_json(500, {"success": False, "error": str(e)})
@@ -312,7 +316,7 @@ class RealTimeLeadFinderHandler(SimpleHTTPRequestHandler):
                 def scrape_single(u_target):
                     res_leads = []
                     try:
-                        crawled = scraper_engine.deep_crawl_domain_contacts(u_target, max_pages=3)
+                        crawled = scraper_engine.deep_crawl_domain_contacts(u_target, max_pages=3, country_code=country_context)
                         for l in crawled:
                             norm = scraper_engine.verify_and_normalize_lead(l, country_code=country_context)
                             if norm.get("email") or norm.get("phone"):
@@ -321,11 +325,11 @@ class RealTimeLeadFinderHandler(SimpleHTTPRequestHandler):
                         pass
                     return res_leads
 
-                with concurrent.futures.ThreadPoolExecutor(max_workers=min(len(valid_urls), 5)) as pool:
+                with concurrent.futures.ThreadPoolExecutor(max_workers=min(len(valid_urls), 8)) as pool:
                     future_to_url = {pool.submit(scrape_single, u): u for u in valid_urls}
-                    for f in concurrent.futures.as_completed(future_to_url, timeout=25.0):
+                    for f in concurrent.futures.as_completed(future_to_url, timeout=18.0):
                         try:
-                            found = f.result(timeout=1.0)
+                            found = f.result(timeout=0.5)
                             all_discovered.extend(found)
                         except Exception:
                             pass
@@ -340,6 +344,114 @@ class RealTimeLeadFinderHandler(SimpleHTTPRequestHandler):
                 })
                 return
 
+            except ValueError as ve:
+                self._send_json(400, {"success": False, "error": str(ve)})
+                return
+            except Exception as e:
+                traceback.print_exc()
+                self._send_json(500, {"success": False, "error": str(e)})
+                return
+
+        # ── 2b. OPEN-SOURCE EMAIL FINDER (Name/LinkedIn Slug + Domain) ─
+        elif path == "/api/find-email":
+            try:
+                body = self._read_json_body()
+                smtp_probe = bool(body.get("smtp_probe", True))
+                crawl_public = bool(body.get("crawl_public", True))
+                rows = body.get("rows")
+
+                if isinstance(rows, list):
+                    if not rows:
+                        raise ValueError("No rows provided for bulk email lookup")
+                    safe_rows = []
+                    for item in rows[:50]:
+                        if not isinstance(item, dict):
+                            continue
+                        dom_raw = str(item.get("domain", "")).strip()
+                        if dom_raw:
+                            dom_clean = email_finder.normalize_domain(dom_raw)
+                            if dom_clean and not _is_ssrf_safe_url(f"https://{dom_clean}"):
+                                continue
+                        safe_rows.append(item)
+                    if not safe_rows:
+                        raise ValueError("No valid public domains provided")
+                    results = email_finder.find_emails_bulk(
+                        safe_rows, smtp_probe=smtp_probe, crawl_public=crawl_public
+                    )
+                    SERVER_STATS["email_finder_lookups"] += len(results)
+                    self._send_json(200, {
+                        "success": True,
+                        "mode": "bulk",
+                        "count": len(results),
+                        "results": results,
+                    })
+                    return
+
+                # Single lookup
+                dom_raw = str(body.get("domain", "")).strip()
+                if dom_raw:
+                    dom_clean = email_finder.normalize_domain(dom_raw)
+                    if dom_clean and not _is_ssrf_safe_url(f"https://{dom_clean}"):
+                        raise ValueError("Blocked or invalid target domain (SSRF protection)")
+
+                res = email_finder.find_work_email(
+                    first_name=str(body.get("first_name", "")),
+                    last_name=str(body.get("last_name", "")),
+                    domain=dom_raw,
+                    company=str(body.get("company", "")),
+                    linkedin_url=str(body.get("linkedin_url", "")),
+                    smtp_probe=smtp_probe,
+                    crawl_public=crawl_public,
+                )
+                SERVER_STATS["email_finder_lookups"] += 1
+                self._send_json(200 if res.get("success") else 400, res)
+                return
+
+            except ValueError as ve:
+                self._send_json(400, {"success": False, "error": str(ve)})
+                return
+            except Exception as e:
+                traceback.print_exc()
+                self._send_json(500, {"success": False, "error": str(e)})
+                return
+
+        # ── 2c. OPEN-SOURCE MAIL VALIDATOR (Syntax + MX + SPF/DMARC + SMTP) ─
+        elif path == "/api/validate-email":
+            try:
+                body = self._read_json_body()
+                smtp_probe = bool(body.get("smtp_probe", True))
+                emails = body.get("emails")
+
+                if isinstance(emails, list):
+                    if not emails:
+                        raise ValueError("No email addresses provided")
+                    keep_valid = bool(body.get("keep_valid_only", True))
+                    bulk_out = email_finder.validate_emails_bulk(
+                        emails, smtp_probe=smtp_probe, keep_valid_only=keep_valid
+                    )
+                    results = bulk_out["results"]
+                    SERVER_STATS["email_finder_lookups"] += len(emails[:50])
+                    self._send_json(200, {
+                        "success": True,
+                        "mode": "bulk",
+                        "count": len(results),
+                        "filtered_invalid_count": bulk_out["filtered_invalid_count"],
+                        "results": results,
+                    })
+                    return
+
+                email_raw = str(body.get("email", "")).strip()
+                if not email_raw:
+                    raise ValueError("Provide an email address to validate")
+                res = email_finder.validate_email(email_raw, smtp_probe=smtp_probe)
+                res["is_valid"] = email_finder.is_valid_email_result(res)
+                SERVER_STATS["email_finder_lookups"] += 1
+                self._send_json(200, res)
+                return
+
+            except ValueError as ve:
+                self._send_json(400, {"success": False, "error": str(ve)})
+                return
             except Exception as e:
                 traceback.print_exc()
                 self._send_json(500, {"success": False, "error": str(e)})
@@ -420,8 +532,9 @@ def run_server(port=8080, host=""):
     httpd = ThreadingHTTPServer(server_address, RealTimeLeadFinderHandler)
     display_host = host if host else "localhost"
     print("============================================================")
-    print(" [SERVER] LeadFinder AI Enterprise Server Running")
-    print(f" [SERVER] Dashboard URL: http://{display_host}:{port}/dashboard.html")
+    print(" [SERVER] Strata Enterprise Server Running")
+    print(f" [SERVER] Landing URL:   http://{display_host}:{port}/")
+    print(f" [SERVER] Workspace URL: http://{display_host}:{port}/dashboard.html")
     print(f" [SERVER] Health API:    http://{display_host}:{port}/api/sources/health")
     print(f" [SERVER] Live Telemetry: http://{display_host}:{port}/api/stats")
     print(" [SERVER] Security: Static whitelist active (Zero source disclosure)")

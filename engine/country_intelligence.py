@@ -730,14 +730,14 @@ COUNTRY_CONFIGS: Dict[str, Dict[str, Any]] = {
     },
     "GLOBAL": {
         "code": "GLOBAL",
-        "name": "Global Directory",
-        "native": "Global",
+        "name": "All Countries (Worldwide)",
+        "native": "Worldwide",
         "languages": ["en"],
-        "countryCallingCode": "+1",
-        "searchDomains": [".com", ".org", ".net"],
-        "cities": ["New York", "London", "Tokyo", "Singapore", "Berlin", "Paris", "Sydney", "Dubai", "Toronto"],
+        "countryCallingCode": "+",
+        "searchDomains": [".com", ".org", ".net", ".io", ".co"],
+        "cities": ["New York", "London", "Dubai", "Singapore", "Tokyo", "Hong Kong", "Zurich", "Frankfurt", "Sydney", "Toronto", "Paris", "Berlin", "Mumbai"],
         "contactPaths": ["/contact", "/contact-us", "/about", "/about-us", "/team", "/locations"],
-        "phonePrefix": "+1",
+        "phonePrefix": "+",
         "phoneMinDigits": 8,
         "phoneMaxDigits": 15,
         "synonyms": {
@@ -746,7 +746,8 @@ COUNTRY_CONFIGS: Dict[str, Dict[str, Any]] = {
             "doctor": ["Doctor", "Medical Clinic", "Physician"],
             "accountant": ["Accountant", "Accounting Firm", "CPA"],
             "real_estate": ["Real Estate Agency", "Realtor", "Property Broker"],
-            "tech": ["Software Company", "IT Services", "Tech Agency"]
+            "tech": ["Software Company", "IT Services", "Tech Agency"],
+            "forex": ["Forex Trader", "Forex Broker", "FX Trading", "Prop Trading Firm", "Currency Trading"]
         }
     }
 }
@@ -797,7 +798,8 @@ def get_localized_synonyms(niche: str, country_code: str) -> List[str]:
         "consultant": ["consultant", "consulting", "advisory", "management", "berater"],
         "builder": ["builder", "construction", "contractor", "bauunternehmen", "aannemer"],
         "marketing": ["marketing", "seo", "advertising", "media", "agency", "reclame"],
-        "restaurant": ["restaurant", "cafe", "diner", "bistro", "food"]
+        "restaurant": ["restaurant", "cafe", "diner", "bistro", "food"],
+        "forex": ["forex", "fx trading", "currency trader", "prop firm", "prop trading", "day trader"]
     }
 
     matched_synonyms: List[str] = [niche]

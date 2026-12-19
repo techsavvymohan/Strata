@@ -123,6 +123,16 @@ class UkCompaniesHouseAdapter(SourceAdapter):
 
                         if not is_active:
                             continue
+                        # Filter out unrelated fuzzy matches (e.g. "Yates Rail Ltd." for "forex traders",
+                        # "London Seoul Limited" for "seo") using word-boundary checks.
+                        import re as _re
+                        name_low = name.lower()
+                        q_words = [w.lower() for w in (query or "").split() if len(w) >= 3]
+                        if q_words and not any(
+                            _re.search(rf"\b{_re.escape(w)}\b" if len(w) <= 3 else rf"\b{_re.escape(w[:5])}", name_low)
+                            for w in q_words
+                        ):
+                            continue
 
                         candidates.append(CandidateBusiness(
                             name=name.title(),
@@ -142,31 +152,26 @@ class UkCompaniesHouseAdapter(SourceAdapter):
             except Exception:
                 pass
 
-        # 3. Geo-Discovery Fallback
+        # 3. Geo-Discovery Fallback (shared cached Photon)
         if not candidates:
-            try:
-                nom_url = f"https://photon.komoot.io/api/?q={urllib.parse.quote(query + ' ' + target_city)}&limit={limit}"
-                r_ph = requests.get(nom_url, headers={"User-Agent": "LeadFinder-UK/2.0"}, timeout=3.0)
-                if r_ph.status_code == 200:
-                    for f in r_ph.json().get("features", []):
-                        p = f.get("properties", {})
-                        c_name = p.get("name", "")
-                        if not c_name:
-                            continue
-                        candidates.append(CandidateBusiness(
-                            name=c_name,
-                            website=p.get("website", ""),
-                            phone=p.get("phone", ""),
-                            email=p.get("email", ""),
-                            address=f"{p.get('street', '')} {p.get('city', target_city)}, United Kingdom".strip(),
-                            city=p.get("city", target_city),
-                            country_code="UK",
-                            industry=query,
-                            source_id="uk_companies_house",
-                            source_url="",
-                        ))
-            except Exception:
-                pass
+            from ..http_client import photon_search
+            for f in photon_search(f"{query} {target_city}", limit=limit):
+                p = f.get("properties", {}) or {}
+                c_name = p.get("name", "")
+                if not c_name:
+                    continue
+                candidates.append(CandidateBusiness(
+                    name=c_name,
+                    website=p.get("website", ""),
+                    phone=p.get("phone", ""),
+                    email=p.get("email", ""),
+                    address=f"{p.get('street', '')} {p.get('city', target_city)}, United Kingdom".strip(),
+                    city=p.get("city", target_city),
+                    country_code="UK",
+                    industry=query,
+                    source_id="uk_companies_house",
+                    source_url="",
+                ))
 
         duration_ms = (time.time() - start_time) * 1000
         if candidates:

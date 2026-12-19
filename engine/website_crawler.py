@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
-Targeted Website Crawler & Contact Enrichment Engine for LeadFinder AI.
-Uses Scrapling Fetcher (anti-fingerprint) + BeautifulSoup4 + lxml + Jina Reader
+Targeted Website Crawler & Contact Enrichment Engine for Strata.
+Uses Obscura Stealth Engine + BeautifulSoup4 + lxml + Agent-Reach + Jina Reader
 for maximum contact extraction from business websites.
 Enforces strict domain crawl budgets (max 5 pages per domain) and extracts:
   - Direct emails (mailto:, obfuscated [at], JSON-LD)
@@ -16,10 +16,12 @@ import json
 import random
 import requests
 import urllib.parse
-from bs4 import BeautifulSoup
+from bs4 import BeautifulSoup, XMLParsedAsHTMLWarning
 from typing import Dict, List, Any, Optional, Set
 import concurrent.futures
+import warnings
 import urllib3
+warnings.filterwarnings("ignore", category=XMLParsedAsHTMLWarning)
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 try:
@@ -28,14 +30,9 @@ try:
 except Exception:
     HAS_DNS = False
 
-try:
-    from scrapling import Fetcher
-    HAS_SCRAPLING = True
-except Exception:
-    HAS_SCRAPLING = False
-
 import os
 import sys
+import importlib
 
 # Ensure agent_reach_repo is available for direct imports
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -43,10 +40,12 @@ AGENT_REACH_PATH = os.path.join(PROJECT_ROOT, "agent_reach_repo")
 if os.path.isdir(AGENT_REACH_PATH) and AGENT_REACH_PATH not in sys.path:
     sys.path.insert(0, AGENT_REACH_PATH)
 
+WebChannel = None
+HAS_AGENT_REACH = False
 try:
-    from agent_reach.channels.web import WebChannel, _is_antibot_page
-    from agent_reach.utils.url import normalize_public_http_url
-    HAS_AGENT_REACH = True
+    _web_mod = importlib.import_module("agent_reach.channels.web")
+    WebChannel = getattr(_web_mod, "WebChannel", None)
+    HAS_AGENT_REACH = WebChannel is not None
 except Exception:
     HAS_AGENT_REACH = False
     WebChannel = None
@@ -149,8 +148,7 @@ def decode_cloudflare_email(cf_hex: str) -> str:
 
 def _get_html(url: str, timeout: int = 4) -> str:
     """
-    Fetch URL using Obscura Stealth Engine, Scrapling anti-fingerprint fetcher,
-    and Agent-Reach WebChannel Jina Reader fallback.
+    Fetch URL using Obscura Stealth Engine and Agent-Reach / Jina Reader fallback.
     """
     if not url or not url.startswith("http"):
         return ""
@@ -160,19 +158,7 @@ def _get_html(url: str, timeout: int = 4) -> str:
     if obscura_html and not _is_blocked(obscura_html):
         return obscura_html
 
-    # 2. Try Scrapling stealth fetcher if standard request blocked
-    if HAS_SCRAPLING:
-        try:
-            page = Fetcher.get(url, timeout=min(timeout, 3.0), retries=0)
-            if page and hasattr(page, "status") and page.status == 200:
-                raw = getattr(page, "body", None) or getattr(page, "text", None) or b""
-                html = raw.decode("utf-8", errors="replace") if isinstance(raw, bytes) else str(raw)
-                if html and not _is_blocked(html):
-                    return html
-        except Exception:
-            pass
-
-    # 3. Agent-Reach WebChannel Jina Reader fallback
+    # 2. Agent-Reach WebChannel Jina Reader fallback
     if HAS_AGENT_REACH and WebChannel:
         try:
             web_ch = WebChannel()
@@ -192,43 +178,77 @@ def _get_html(url: str, timeout: int = 4) -> str:
 
 def read_url_jina_markdown(url: str, timeout: int = 8) -> str:
     """
-    Agent-Reach Jina Reader Engine:
-    Fetches clean Markdown and plain text for any URL via r.jina.ai,
-    bypassing JavaScript barriers and anti-bot walls.
+    Agent-Reach Jina Reader Engine (pooled with circuit breaker):
+    Fetches clean Markdown and plain text for any URL via r.jina.ai.
     """
+    from .http_client import get_text
     clean_target = str(url).strip()
     if not clean_target.startswith("http"):
         clean_target = "https://" + clean_target
     jina_url = f"https://r.jina.ai/{clean_target}"
-
     headers = {
-        "User-Agent": "LeadFinder-AI/2.0 (research-crawler@leadfinder.local)",
+        "User-Agent": "LeadFinder-AI/3.0 (research-crawler@leadfinder.local)",
         "Accept": "text/markdown, text/plain, */*",
-        "X-No-Cache": "true"
     }
-    try:
-        r = requests.get(jina_url, headers=headers, timeout=timeout)
-        if r.status_code == 200:
-            return r.text
-    except Exception:
-        pass
-    return ""
+    return get_text(jina_url, headers=headers, timeout=(1.2, float(timeout)), host_cooldown=90.0)
 
+
+_MX_CACHE: Dict[str, bool] = {}
 
 def verify_email_dns_mx(email_str: str) -> bool:
-    """
-    Validates domain DNS MX records to verify email server deliverability.
-    """
+    """Validates domain DNS MX records with in-memory caching."""
     if not email_str or "@" not in email_str:
         return False
     domain = email_str.split("@")[-1].strip().lower()
+    if domain in _MX_CACHE:
+        return _MX_CACHE[domain]
     if not HAS_DNS:
-        return True  # Fallback: assume valid if dnspython not available
+        return True
     try:
-        answers = dns.resolver.resolve(domain, 'MX', lifetime=3.0)
-        return len(answers) > 0
+        answers = dns.resolver.resolve(domain, 'MX', lifetime=2.0)
+        ok = len(answers) > 0
     except Exception:
-        return False
+        ok = False
+    if len(_MX_CACHE) > 5000:
+        _MX_CACHE.clear()
+    _MX_CACHE[domain] = ok
+    return ok
+
+
+# ── Money-Finder Website Opportunity & Tech-Stack Detector (zero extra HTTP) ─
+_PIXEL_MARKERS = ("googletagmanager.com", "gtag(", "google-analytics.com", "connect.facebook.net", "fbq(", "tiktok.com/i18n/pixel", "analytics.tiktok.com", "snap.licdn.com")
+_BOOKING_MARKERS = ("calendly.com", "acuityscheduling", "doctolib", "zocdoc", "opentable", "booksy", "fresha.com", "setmore", "cal.com", "appointlet", "book now", "book appointment", "online booking", "termin buchen")
+_HIRING_MARKERS = ("we are hiring", "we're hiring", "join our team", "open positions", "current openings", "/careers", "/jobs", "karriere", "stellenangebote", "nous recrutons")
+_TECH_PATTERNS = (
+    ("WordPress", ("wp-content/", "wp-includes/", "wordpress")),
+    ("Shopify", ("cdn.shopify.com", "shopify.theme")),
+    ("Wix", ("wixstatic.com", "static.parastorage.com")),
+    ("Squarespace", ("static1.squarespace.com", "squarespace-cdn")),
+    ("Webflow", ("assets.website-files.com", "webflow.js")),
+    ("HubSpot", ("js.hs-scripts.com", "hsforms.net")),
+    ("Intercom", ("widget.intercom.io",)),
+    ("Stripe", ("js.stripe.com",)),
+    ("Next.js", ("_next/static/",)),
+    ("React", ("data-reactroot", "__react")),
+)
+
+
+def extract_money_signals(html: str, website_url: str) -> Dict[str, Any]:
+    """Extracts actionable revenue-gap & growth signals in <1ms from already-fetched HTML."""
+    low = (html or "").lower()
+    has_html = bool(low and len(low) > 100)
+    signals = {
+        "crawled": has_html,
+        "has_ssl": (website_url or "").lower().startswith("https://"),
+        "has_viewport": 'name="viewport"' in low or "name='viewport'" in low,
+        "has_pixel": any(m in low for m in _PIXEL_MARKERS),
+        "has_schema": "application/ld+json" in low or "schema.org/localbusiness" in low,
+        "has_booking": any(m in low for m in _BOOKING_MARKERS),
+        "has_form": "<form" in low,
+        "is_hiring": any(m in low for m in _HIRING_MARKERS),
+    }
+    tech_stack = [name for name, markers in _TECH_PATTERNS if any(m in low for m in markers)]
+    return {"signals": signals, "tech_stack": tech_stack}
 
 
 def extract_contacts_from_html_and_text(html_or_text: str, country_code: str = "US") -> Dict[str, List[str]]:
@@ -388,11 +408,20 @@ def extract_contacts_from_html_and_text(html_or_text: str, country_code: str = "
         except Exception:
             pass
 
-    # ── Plain text de-obfuscation + regex ────────────────────────────────────
-    clean_text = (html_or_text
+    # ── Plain text de-obfuscation + regex (strip script/style/svg/tags first!) ──
+    visible_text = html_or_text
+    if "<" in html_or_text and ">" in html_or_text:
+        try:
+            text_soup = BeautifulSoup(html_or_text, "lxml")
+            for noisy in text_soup(["script", "style", "svg", "noscript", "template", "head", "path"]):
+                noisy.decompose()
+            visible_text = text_soup.get_text(separator=" ", strip=True)
+        except Exception:
+            visible_text = re.sub(r"<[^>]+>", " ", html_or_text)
+
+    clean_text = (visible_text
         .replace(" [at] ", "@").replace(" (at) ", "@").replace("[at]", "@").replace("(at)", "@")
         .replace(" [dot] ", ".").replace(" (dot) ", ".").replace("[dot]", ".").replace("(dot)", ".")
-        .replace(" at ", "@").replace(" dot ", ".")
         .replace("&#64;", "@").replace("&amp;", "&")
     )
 
@@ -401,13 +430,17 @@ def extract_contacts_from_html_and_text(html_or_text: str, country_code: str = "
         if norm and norm not in emails:
             emails.append(norm)
 
-    for ph in PHONE_PATTERN.findall(clean_text):
-        cleaned_digits = re.sub(r'\D', '', ph)
-        if 7 <= len(cleaned_digits) <= 15:
-            e164, formatted, _ = normalize_phone(ph, country_code)
-            final_ph = formatted or e164
-            if final_ph and final_ph not in phones:
-                phones.append(final_ph)
+    # Only regex-scan visible text for phones if structured tags (tel:/wa.me/JSON-LD) found < 2
+    if len(phones) < 2:
+        for ph in PHONE_PATTERN.findall(clean_text):
+            cleaned_digits = re.sub(r'\D', '', ph)
+            if 7 <= len(cleaned_digits) <= 15:
+                e164, formatted, _ = normalize_phone(ph, country_code)
+                final_ph = formatted or e164
+                if final_ph and final_ph not in phones:
+                    phones.append(final_ph)
+                    if len(phones) >= 5:
+                        break
 
     # ── Social profile handles extraction ────────────────────────────────────
     socials = {"instagram": "", "facebook": "", "linkedin": ""}
@@ -476,6 +509,7 @@ class TargetedWebsiteCrawler:
 
         # ── Step 1: Fetch the exact URL provided (could be a directory subpage) ────────────
         homepage_html = _get_html(clean_url, timeout=3.5)
+        money_info = extract_money_signals(homepage_html, clean_url)
         if homepage_html:
             hc = extract_contacts_from_html_and_text(homepage_html, country_code)
             all_emails.extend(hc["emails"])
@@ -566,6 +600,8 @@ class TargetedWebsiteCrawler:
             "domain": domain,
             "crawled_pages": len(subpages) + 1,
             "socials": socials,
+            "signals": money_info["signals"],
+            "tech_stack": money_info["tech_stack"],
         }
 
         if len(self._domain_cache) > 5000:
@@ -583,46 +619,60 @@ class TargetedWebsiteCrawler:
         if not company_name or len(company_name) < 2:
             return ""
 
-        cfg = get_country_config(country_code)
-        tld = cfg.get("searchDomains", [".com"])[0]
-        q_loc = city if city else cfg.get("name", country_code)
-        search_query = f'"{company_name}" {q_loc} official site:{tld}'
+        cc_up = (country_code or "GLOBAL").upper()
+        is_global = cc_up in ("GLOBAL", "ALL", "")
+        cfg = get_country_config(cc_up)
+        if is_global:
+            q_loc = (city or "").strip()
+            search_query = f'"{company_name}" {q_loc} official website'.strip()
+            cc_param = ""
+        else:
+            tld = cfg.get("searchDomains", [".com"])[0]
+            q_loc = city if city else cfg.get("name", cc_up)
+            search_query = f'"{company_name}" {q_loc} official site:{tld}'
+            cc_lower = "gb" if cc_up == "UK" else cc_up.lower()
+            cc_param = f"&cc={cc_lower}"
 
-        cc_param = country_code.lower()
-        if cc_param == "uk":
-            cc_param = "gb"
-
-        url = f"https://www.bing.com/search?q={urllib.parse.quote(search_query)}&cc={cc_param}&setlang=en&adlt=strict"
+        url = f"https://www.bing.com/search?q={urllib.parse.quote(search_query)}{cc_param}&setlang=en&adlt=strict"
         headers = {
             "User-Agent": random.choice(USER_AGENTS),
             "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
             "Accept-Language": "en-US,en;q=0.9",
         }
 
-        try:
-            r = requests.get(url, headers=headers, timeout=1.2)
-            if r.status_code == 200:
-                soup = BeautifulSoup(r.text, "html.parser")
-                results = soup.find_all("li", class_="b_algo")
-                for res in results[:3]:
-                    h2 = res.find("h2")
-                    a_tag = h2.find("a") if h2 else None
-                    if not a_tag:
-                        continue
-                    raw_url = a_tag.get("href", "")
-                    if "/ck/a?!" in raw_url and "&u=" in raw_url:
-                        try:
-                            import base64
-                            u_val = raw_url.split("&u=")[1].split("&")[0]
-                            b64 = u_val[2:] if u_val.startswith("a1") else u_val
-                            b64 += "=" * (-len(b64) % 4)
-                            raw_url = base64.b64decode(b64).decode("utf-8", errors="ignore")
-                        except Exception:
-                            pass
-                    dom = normalize_domain(raw_url)
-                    if dom and not any(skip in dom for skip in SKIP_DOMAINS):
-                        return dom
-        except Exception:
-            pass
+        from .http_client import get_text
+        from .normalization import is_valid_lead_domain
+        html = get_text(url, headers=headers, timeout=(1.2, 2.5), host_cooldown=60.0)
+        if html:
+            soup = BeautifulSoup(html, "lxml")
+            results = soup.find_all("li", class_="b_algo")
+            # Build distinctive company tokens so we reject unrelated dictionary/Q&A sites
+            stop_words = {"the", "and", "ltd", "limited", "llc", "inc", "corp", "gmbh", "city", "law", "firm", "solicitor", "solicitors", "lawyer", "lawyers", "dentist", "dental", "accountant", "cpa", "clinic", "group", "services", "london", "berlin", "paris", "new", "york", "austin", "great", "greater", "south", "north", "east", "west"}
+            strong_tokens = [t for t in re.findall(r"[a-z0-9]{4,}", company_name.lower()) if t not in stop_words]
+            if not strong_tokens:
+                return ""
+            for res in results[:5]:
+                h2 = res.find("h2")
+                a_tag = h2.find("a") if h2 else None
+                if not a_tag:
+                    continue
+                raw_url = a_tag.get("href", "")
+                if "/ck/a?!" in raw_url and "&u=" in raw_url:
+                    try:
+                        import base64
+                        u_val = raw_url.split("&u=")[1].split("&")[0]
+                        b64 = u_val[2:] if u_val.startswith("a1") else u_val
+                        b64 += "=" * (-len(b64) % 4)
+                        raw_url = base64.b64decode(b64).decode("utf-8", errors="ignore")
+                    except Exception:
+                        pass
+                dom = normalize_domain(raw_url)
+                if not dom or not is_valid_lead_domain(dom) or any(skip in dom for skip in SKIP_DOMAINS):
+                    continue
+                # Verify relevance strictly: domain stem must contain a distinctive company token (>=4 chars)
+                dom_stem = dom.split(".")[0].replace("-", "")
+                if not any(tok in dom_stem for tok in strong_tokens):
+                    continue
+                return dom
 
         return ""

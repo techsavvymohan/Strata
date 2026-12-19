@@ -94,37 +94,32 @@ class FinlandYtjAdapter(SourceAdapter):
         except Exception:
             pass
 
-        # 2. Free Open-Data Commercial Engine (Photon + OpenStreetMap FI)
+        # 2. Free Open-Data Commercial Engine (shared cached Photon)
         if not candidates:
-            try:
-                ph_url = f"https://photon.komoot.io/api/?q={urllib.parse.quote(query + ' ' + target_city)}&limit={limit}"
-                r_ph = requests.get(ph_url, headers={"User-Agent": "LeadFinder-FI/2.0"}, timeout=3.0)
-                if r_ph.status_code == 200:
-                    for f in r_ph.json().get("features", []):
-                        p = f.get("properties", {})
-                        c_name = p.get("name", "")
-                        if not c_name:
-                            continue
-                        loc_city = p.get("city") or p.get("town") or target_city
-                        street = f"{p.get('street', '')} {p.get('housenumber', '')}".strip()
-                        full_addr = ", ".join(filter(None, [street, loc_city, p.get("state", ""), "Finland"]))
-                        candidates.append(CandidateBusiness(
-                            name=c_name,
-                            website=p.get("website", ""),
-                            phone=p.get("phone", ""),
-                            email=p.get("email", ""),
-                            address=full_addr or f"{target_city}, Finland",
-                            city=loc_city,
-                            region=p.get("state", ""),
-                            postal_code=p.get("postcode", ""),
-                            country_code="FI",
-                            industry=query,
-                            source_id="finland_ytj",
-                            source_url="https://avoindata.prh.fi",
-                            confidence=0.90
-                        ))
-            except Exception:
-                pass
+            from ..http_client import photon_search
+            for f in photon_search(f"{query} {target_city}", limit=limit):
+                p = f.get("properties", {}) or {}
+                c_name = p.get("name", "")
+                if not c_name:
+                    continue
+                loc_city = p.get("city") or p.get("town") or target_city
+                street = f"{p.get('street', '')} {p.get('housenumber', '')}".strip()
+                full_addr = ", ".join(filter(None, [street, loc_city, p.get("state", ""), "Finland"]))
+                candidates.append(CandidateBusiness(
+                    name=c_name,
+                    website=p.get("website", ""),
+                    phone=p.get("phone", ""),
+                    email=p.get("email", ""),
+                    address=full_addr or f"{target_city}, Finland",
+                    city=loc_city,
+                    region=p.get("state", ""),
+                    postal_code=p.get("postcode", ""),
+                    country_code="FI",
+                    industry=query,
+                    source_id="finland_ytj",
+                    source_url="https://avoindata.prh.fi",
+                    confidence=0.90,
+                ))
 
         duration_ms = (time.time() - start_time) * 1000
         if candidates:

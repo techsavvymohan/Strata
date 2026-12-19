@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Strata — Zero-Cost B2B Lead Discovery &amp; Revenue-Gap Cockpit</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%230b6ef3'/%3E%3Cstop offset='100%25' stop-color='%230ea5a4'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='9' fill='url(%23g)'/%3E%3Cpath d='M16 6.2L26.2 24H5.8L16 6.2z' fill='%23ffffff' fill-opacity='0.94'/%3E%3Cpath d='M16 6.2L26.2 24H16V6.2z' fill='%230b6ef3' fill-opacity='0.22'/%3E%3Cpath d='M16 14.5L21 24H11L16 14.5z' fill='url(%23g)'/%3E%3C/svg%3E" />
+<meta name="description" content="Find real businesses across 31 markets and worldwide using 13 free open-data sources. Detect missing websites, contact gaps &amp; hiring signals — zero paid APIs." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --canvas: #f2f6fb;
+    --ink: #0f1f33;
+    --ink-soft: #41556e;
+    --ink-muted: #687c96;
+
+    /* Frosted ceramic glass tokens */
+    --glass: rgba(255, 255, 255, 0.72);
+    --glass-strong: rgba(255, 255, 255, 0.86);
+    --glass-edge: rgba(255, 255, 255, 0.96);
+    --glass-border: rgba(15, 31, 51, 0.08);
+    --well-bg: rgba(226, 234, 245, 0.62);
+
+    /* Tactile depth shadows */
+    --shadow-glass:
+      0 22px 50px -24px rgba(15, 38, 70, 0.18),
+      0 8px 20px -10px rgba(15, 38, 70, 0.08),
+      inset 0 1px 0 rgba(255, 255, 255, 0.95),
+      inset 0 -1px 0 rgba(15, 31, 51, 0.04);
+    --shadow-card:
+      0 14px 32px -18px rgba(15, 38, 70, 0.16),
+      0 3px 10px -4px rgba(15, 38, 70, 0.06),
+      inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    --shadow-well:
+      inset 0 2px 6px rgba(15, 38, 70, 0.09),
+      inset 0 1px 1px rgba(15, 38, 70, 0.06),
+      0 1px 0 rgba(255, 255, 255, 0.85);
+
+    /* Brand accents */
+    --cobalt: #0b6ef3;
+    --teal: #0ea5a4;
+    --emerald: #0c9467;
+    --amber: #d97706;
+    --coral: #e14b5a;
+    --brand-grad: linear-gradient(135deg, #0b6ef3 0%, #0ea5a4 100%);
+    --r-xl: 26px;
+    --r-lg: 20px;
+    --r-md: 14px;
+    --r-sm: 10px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    color: var(--ink);
+    background: var(--canvas);
+    line-height: 1.55;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+  }
+
+  /* Ambient sunlit glass orbs */
+  .ambient {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    overflow: hidden;
+    background:
+      radial-gradient(62% 52% at 10% 8%, #d7ebff 0%, transparent 62%),
+      radial-gradient(50% 45% at 88% 12%, #d2f6ec 0%, transparent 60%),
+      radial-gradient(45% 42% at 82% 84%, #ffe5d5 0%, transparent 62%),
+      radial-gradient(42% 38% at 14% 82%, #e2e4ff 0%, transparent 60%),
+      linear-gradient(180deg, #f5f8fc 0%, #edf3fa 100%);
+  }
+  .orb {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(55px);
+    opacity: 0.55;
+  }
+  .orb-1 { width: 420px; height: 420px; top: -110px; left: 18%; background: radial-gradient(circle, #79b8ff, transparent 70%); }
+  .orb-2 { width: 380px; height: 380px; top: 38%; right: -90px; background: radial-gradient(circle, #6ee7d4, transparent 70%); }
+  .orb-3 { width: 340px; height: 340px; bottom: -80px; left: 8%; background: radial-gradient(circle, #ffc6a5, transparent 70%); }
+
+  h1, h2, h3, h4, .display {
+    font-family: 'Plus Jakarta Sans', 'DM Sans', sans-serif;
+    letter-spacing: -0.028em;
+    color: var(--ink);
+  }
+  .mono { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
+
+  .container {
+    width: 100%;
+    max-width: 1220px;
+    margin: 0 auto;
+    padding: 0 24px;
+  }
+
+  /* ── Tactile Skeuomorphic Buttons ───────────────────── */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border-radius: 14px;
+    padding: 11px 20px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.92rem;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: transform 0.14s ease, box-shadow 0.18s ease, filter 0.18s ease;
+    white-space: nowrap;
+  }
+  .btn:active { transform: translateY(1.5px) scale(0.99); }
+
+  .btn-primary {
+    background: linear-gradient(180deg, #2b86ff 0%, #0b6ef3 48%, #0959c8 100%);
+    color: #fff;
+    border-color: rgba(6, 62, 145, 0.45);
+    box-shadow:
+      0 10px 22px -10px rgba(11, 110, 243, 0.58),
+      0 2px 5px rgba(11, 110, 243, 0.25),
+      inset 0 1px 0 rgba(255, 255, 255, 0.45),
+      inset 0 -2px 0 rgba(5, 50, 118, 0.35);
+  }
+  .btn-primary:hover { filter: brightness(1.04); transform: translateY(-1px); }
+  .btn-primary:active {
+    box-shadow:
+      0 3px 10px -4px rgba(11, 110, 243, 0.5),
+      inset 0 2px 4px rgba(5, 50, 118, 0.32);
+  }
+
+  .btn-ceramic {
+    background: linear-gradient(180deg, rgba(255,255,255,0.96) 0%, rgba(239,244,251,0.92) 100%);
+    color: var(--ink);
+    border-color: rgba(15, 31, 51, 0.1);
+    box-shadow:
+      0 8px 18px -10px rgba(15, 38, 70, 0.2),
+      0 2px 4px rgba(15, 38, 70, 0.05),
+      inset 0 1px 0 #ffffff,
+      inset 0 -1px 0 rgba(15, 31, 51, 0.06);
+  }
+  .btn-ceramic:hover { background: #ffffff; transform: translateY(-1px); }
+  .btn-ceramic:active { box-shadow: inset 0 2px 4px rgba(15, 38, 70, 0.12); }
+
+  /* ── Frosted Navbar ─────────────────────────────────── */
+  .nav-wrap {
+    position: sticky;
+    top: 14px;
+    z-index: 50;
+    padding: 0 20px;
+    margin-top: 14px;
+  }
+  .navbar {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 10px 14px 10px 18px;
+    border-radius: 20px;
+    background: rgba(255, 255, 255, 0.72);
+    backdrop-filter: blur(22px) saturate(160%);
+    -webkit-backdrop-filter: blur(22px) saturate(160%);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--shadow-card);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    text-decoration: none;
+    color: var(--ink);
+  }
+  .brand-dome {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    background: linear-gradient(145deg, #2b8aff 0%, #0b6ef3 45%, #0ea5a4 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    color: #fff;
+    position: relative;
+    box-shadow:
+      0 8px 18px -6px rgba(11, 110, 243, 0.52),
+      inset 0 2px 2px rgba(255, 255, 255, 0.55),
+      inset 0 -2px 3px rgba(5, 48, 108, 0.3);
+  }
+  .brand-name { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; font-size: 1.05rem; letter-spacing: -0.02em; line-height: 1.1; }
+  .brand-sub { font-size: 0.7rem; color: var(--ink-muted); font-weight: 600; }
+
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .nav-links a {
+    color: var(--ink-soft);
+    text-decoration: none;
+    font-size: 0.88rem;
+    font-weight: 600;
+    padding: 7px 13px;
+    border-radius: 10px;
+    transition: background 0.16s ease, color 0.16s ease;
+  }
+  .nav-links a:hover { background: rgba(15, 31, 51, 0.05); color: var(--ink); }
+
+  /* ── Hero ───────────────────────────────────────────── */
+  .hero {
+    padding: 58px 0 42px;
+  }
+  .hero-grid {
+    display: grid;
+    grid-template-columns: 1.04fr 1fr;
+    gap: 38px;
+    align-items: center;
+  }
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    padding: 7px 14px;
+    border-radius: 999px;
+    background: var(--glass-strong);
+    backdrop-filter: blur(16px);
+    border: 1px solid rgba(15, 31, 51, 0.08);
+    box-shadow: 0 6px 16px -10px rgba(15, 38, 70, 0.2), inset 0 1px 0 #fff;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--ink-soft);
+    margin-bottom: 20px;
+  }
+  .led {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #5ff7b6, #0c9467);
+    box-shadow: 0 0 0 3px rgba(12, 148, 103, 0.16), 0 0 8px rgba(12, 148, 103, 0.5);
+  }
+  .hero h1 {
+    font-size: clamp(2.35rem, 4.4vw, 3.65rem);
+    line-height: 1.08;
+    font-weight: 800;
+    margin-bottom: 18px;
+  }
+  .grad-text {
+    background: linear-gradient(125deg, #0b6ef3 0%, #0ea5a4 62%, #0c9467 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .hero-lead {
+    font-size: 1.06rem;
+    color: var(--ink-soft);
+    max-width: 530px;
+    margin-bottom: 26px;
+  }
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+  .hero-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--ink-muted);
+  }
+  .hero-facts span { display: inline-flex; align-items: center; gap: 6px; }
+  .check-dot {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: rgba(12, 148, 103, 0.13);
+    color: var(--emerald);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 800;
+  }
+
+  /* ── Interactive Tactile Preview Console ────────────── */
+  .preview-shell {
+    background: var(--glass);
+    backdrop-filter: blur(24px) saturate(165%);
+    -webkit-backdrop-filter: blur(24px) saturate(165%);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--r-xl);
+    box-shadow: var(--shadow-glass);
+    padding: 16px;
+    position: relative;
+  }
+  .preview-chrome {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 6px 12px;
+    border-bottom: 1px solid rgba(15, 31, 51, 0.06);
+    margin-bottom: 14px;
+  }
+  .win-dots { display: flex; gap: 6px; }
+  .win-dots i {
+    width: 11px; height: 11px; border-radius: 50%; display: block;
+    box-shadow: inset 0 1px 1px rgba(255,255,255,0.6), 0 1px 2px rgba(15,31,51,0.12);
+  }
+  .win-dots .d-r { background: linear-gradient(180deg, #ff7b82, #e14b5a); }
+  .win-dots .d-y { background: linear-gradient(180deg, #ffd166, #d97706); }
+  .win-dots .d-g { background: linear-gradient(180deg, #5ce2a5, #0c9467); }
+
+  .seg-track {
+    display: inline-flex;
+    padding: 4px;
+    border-radius: 12px;
+    background: var(--well-bg);
+    box-shadow: var(--shadow-well);
+    gap: 2px;
+  }
+  .seg-btn {
+    border: none;
+    background: transparent;
+    padding: 6px 11px;
+    border-radius: 9px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: var(--ink-muted);
+    cursor: pointer;
+    transition: all 0.16s ease;
+  }
+  .seg-btn.active {
+    background: linear-gradient(180deg, #ffffff 0%, #f3f7fc 100%);
+    color: var(--ink);
+    box-shadow: 0 3px 8px -2px rgba(15, 38, 70, 0.18), inset 0 1px 0 #fff;
+  }
+
+  .recessed-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 13px;
+    background: var(--well-bg);
+    box-shadow: var(--shadow-well);
+    margin-bottom: 12px;
+    font-size: 0.8rem;
+    color: var(--ink-soft);
+  }
+  .recessed-tag {
+    background: rgba(255, 255, 255, 0.9);
+    border: 1px solid rgba(15, 31, 51, 0.08);
+    padding: 4px 9px;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 0.73rem;
+    color: var(--ink);
+    box-shadow: 0 2px 5px -2px rgba(15, 38, 70, 0.12);
+  }
+  .preview-row {
+    background: rgba(255, 255, 255, 0.82);
+    border: 1px solid rgba(15, 31, 51, 0.07);
+    border-radius: 14px;
+    padding: 11px 13px;
+    margin-bottom: 9px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    box-shadow: 0 4px 12px -8px rgba(15, 38, 70, 0.16), inset 0 1px 0 #fff;
+  }
+  .preview-row:last-child { margin-bottom: 0; }
+  .p-name { font-weight: 700; font-size: 0.86rem; color: var(--ink); }
+  .p-sub { font-size: 0.74rem; color: var(--ink-muted); }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 9px;
+    border-radius: 999px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .b-hot { background: rgba(225, 75, 90, 0.12); color: #be2b3a; border: 1px solid rgba(225, 75, 90, 0.22); }
+  .b-good { background: rgba(12, 148, 103, 0.12); color: #097552; border: 1px solid rgba(12, 148, 103, 0.22); }
+  .b-blue { background: rgba(11, 110, 243, 0.11); color: #0854ba; border: 1px solid rgba(11, 110, 243, 0.22); }
+  .b-amber { background: rgba(217, 119, 6, 0.12); color: #a15602; border: 1px solid rgba(217, 119, 6, 0.22); }
+
+  .preview-caption {
+    margin-top: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.72rem;
+    color: var(--ink-muted);
+    padding: 0 4px;
+  }
+
+  /* ── Section Commons ────────────────────────────────── */
+  section { padding: 54px 0; }
+  .sec-head {
+    text-align: center;
+    max-width: 650px;
+    margin: 0 auto 38px;
+  }
+  .sec-kicker {
+    display: inline-block;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.09em;
+    color: var(--cobalt);
+    background: rgba(11, 110, 243, 0.09);
+    border: 1px solid rgba(11, 110, 243, 0.18);
+    padding: 5px 12px;
+    border-radius: 999px;
+    margin-bottom: 12px;
+  }
+  .sec-head h2 { font-size: clamp(1.75rem, 3vw, 2.35rem); font-weight: 800; margin-bottom: 10px; }
+  .sec-head p { color: var(--ink-soft); font-size: 0.98rem; }
+
+  /* ── 3-Step Workflow ────────────────────────────────── */
+  .steps-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+  }
+  .step-card {
+    background: var(--glass);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--r-lg);
+    padding: 24px;
+    box-shadow: var(--shadow-card);
+    position: relative;
+  }
+  .step-num {
+    width: 42px;
+    height: 42px;
+    border-radius: 13px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+    font-size: 0.9rem;
+    color: var(--cobalt);
+    background: linear-gradient(180deg, #fff 0%, #eaf1fb 100%);
+    border: 1px solid rgba(11, 110, 243, 0.16);
+    box-shadow: 0 6px 14px -6px rgba(11, 110, 243, 0.25), inset 0 1px 0 #fff;
+    margin-bottom: 16px;
+  }
+  .step-card h3 { font-size: 1.08rem; margin-bottom: 8px; }
+  .step-card p { font-size: 0.9rem; color: var(--ink-soft); }
+
+  /* ── Bento Feature Grid ─────────────────────────────── */
+  .bento {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+  }
+  .bento-card {
+    background: var(--glass);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--r-lg);
+    padding: 24px;
+    box-shadow: var(--shadow-card);
+    transition: transform 0.18s ease, box-shadow 0.2s ease;
+  }
+  .bento-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-glass);
+  }
+  .bento-card.wide { grid-column: span 2; }
+  .icon-well {
+    width: 46px;
+    height: 46px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 21px;
+    margin-bottom: 16px;
+    background: linear-gradient(180deg, #ffffff 0%, #e7eef8 100%);
+    border: 1px solid rgba(15, 31, 51, 0.08);
+    box-shadow: 0 8px 16px -8px rgba(15, 38, 70, 0.22), inset 0 1px 0 #fff;
+  }
+  .bento-card h3 { font-size: 1.08rem; margin-bottom: 8px; }
+  .bento-card p { font-size: 0.9rem; color: var(--ink-soft); }
+  .pill-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+  .mini-pill {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--ink-soft);
+    background: rgba(255, 255, 255, 0.78);
+    border: 1px solid rgba(15, 31, 51, 0.08);
+    padding: 4px 10px;
+    border-radius: 999px;
+    box-shadow: inset 0 1px 0 #fff;
+  }
+
+  /* ── Honesty & Sources Split Panel ──────────────────── */
+  .split-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  .panel {
+    background: var(--glass-strong);
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--r-xl);
+    padding: 28px;
+    box-shadow: var(--shadow-card);
+  }
+  .panel h3 { font-size: 1.18rem; margin-bottom: 14px; display: flex; align-items: center; gap: 10px; }
+  .source-list { list-style: none; display: grid; gap: 10px; }
+  .source-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 0.9rem;
+    color: var(--ink-soft);
+    padding: 9px 12px;
+    border-radius: 12px;
+    background: var(--well-bg);
+    box-shadow: inset 0 1px 3px rgba(15, 38, 70, 0.05), 0 1px 0 rgba(255, 255, 255, 0.8);
+  }
+  .source-list strong { color: var(--ink); }
+
+  /* ── Final CTA Banner ───────────────────────────────── */
+  .cta-card {
+    background:
+      radial-gradient(60% 100% at 15% 0%, rgba(11, 110, 243, 0.12), transparent 60%),
+      radial-gradient(60% 100% at 85% 100%, rgba(14, 165, 164, 0.14), transparent 60%),
+      var(--glass-strong);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--r-xl);
+    box-shadow: var(--shadow-glass);
+    padding: 46px 32px;
+    text-align: center;
+  }
+  .cta-card h2 { font-size: clamp(1.7rem, 3vw, 2.3rem); font-weight: 800; margin-bottom: 10px; }
+  .cta-card p { color: var(--ink-soft); max-width: 540px; margin: 0 auto 24px; font-size: 0.98rem; }
+  .cta-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; }
+
+  footer {
+    padding: 28px 0 42px;
+    color: var(--ink-muted);
+    font-size: 0.82rem;
+  }
+  .foot-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding-top: 18px;
+    border-top: 1px solid rgba(15, 31, 51, 0.08);
+  }
+  footer a { color: var(--ink-soft); text-decoration: none; font-weight: 600; }
+  footer a:hover { color: var(--cobalt); }
+
+  @media (max-width: 980px) {
+    .hero-grid, .steps-grid, .bento, .split-2 { grid-template-columns: 1fr; }
+    .bento-card.wide { grid-column: span 1; }
+    .nav-links { display: none; }
+  }
+  @media (max-width: 600px) {
+    .hero { padding: 36px 0 24px; }
+    .cta-card { padding: 32px 20px; }
+    .navbar { padding: 8px 12px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .btn, .bento-card { transition: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="ambient" aria-hidden="true">
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+</div>
+
+<!-- Sticky Frosted Navbar -->
+<div class="nav-wrap">
+  <header class="navbar">
+    <a class="brand" href="/">
+      <div class="brand-dome" aria-hidden="true">
+        <svg viewBox="0 0 28 28" width="22" height="22" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M14 3.2L25 22.8C25.4 23.5 24.9 24.4 24.1 24.4H3.9C3.1 24.4 2.6 23.5 3 22.8L14 3.2Z" fill="#FFFFFF" fill-opacity="0.95"/>
+          <path d="M14 3.2L25 22.8C25.4 23.5 24.9 24.4 24.1 24.4H14V3.2Z" fill="#0B6EF3" fill-opacity="0.22"/>
+          <path d="M14 13L19.6 24.4H8.4L14 13Z" fill="url(#strataTriL)"/>
+          <defs>
+            <linearGradient id="strataTriL" x1="8.4" y1="13" x2="19.6" y2="24.4" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#0B6EF3"/>
+              <stop offset="1" stop-color="#0EA5A4"/>
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-name">Strata</div>
+        <div class="brand-sub">Open-Data Lead Cockpit</div>
+      </div>
+    </a>
+
+    <nav class="nav-links" aria-label="Primary">
+      <a href="#how-it-works">How It Works</a>
+      <a href="#features">Features</a>
+      <a href="#sources">Sources &amp; Honesty</a>
+      <a href="/dashboard.html#email-finder">Email Finder</a>
+    </nav>
+
+    <a href="/dashboard.html" class="btn btn-primary" style="padding:9px 18px;font-size:0.86rem;">
+      Open Workspace <span>→</span>
+    </a>
+  </header>
+</div>
+
+<main>
+  <!-- Hero Section -->
+  <section class="hero">
+    <div class="container hero-grid">
+      <div>
+        <div class="status-pill" id="liveHealthPill">
+          <span class="led"></span>
+          <span id="liveHealthLabel">13 Free Open Sources · $0 API Cost</span>
+        </div>
+
+        <h1>Find real businesses with <span class="grad-text">real revenue gaps</span> — for $0.</h1>
+
+        <p class="hero-lead">
+          Discover verified companies across 31 countries or worldwide, detect missing websites, ad pixels, booking &amp; hiring signals, and turn every lead into a ready-to-send pitch — with zero paid credits or fragile LinkedIn scraping.
+        </p>
+
+        <div class="hero-actions">
+          <a href="/dashboard.html" class="btn btn-primary">Launch Workspace <span>→</span></a>
+          <a href="/dashboard.html#email-finder" class="btn btn-ceramic"><span>📧</span> Try Email Finder</a>
+        </div>
+
+        <div class="hero-facts">
+          <span><i class="check-dot">✓</i> 100% Free Open Data</span>
+          <span><i class="check-dot">✓</i> Honest Confidence Labels</span>
+          <span><i class="check-dot">✓</i> Stateless &amp; Local-First</span>
+        </div>
+      </div>
+
+      <!-- Interactive Glass Preview Console -->
+      <div class="preview-shell" aria-label="Interactive workspace preview">
+        <div class="preview-chrome">
+          <div class="win-dots"><i class="d-r"></i><i class="d-y"></i><i class="d-g"></i></div>
+          <div class="seg-track" role="tablist" aria-label="Preview modes">
+            <button class="seg-btn active" data-tab="leads" role="tab" aria-selected="true">Leads</button>
+            <button class="seg-btn" data-tab="pitch" role="tab" aria-selected="false">Gap Pitch</button>
+            <button class="seg-btn" data-tab="email" role="tab" aria-selected="false">Email Finder</button>
+          </div>
+        </div>
+
+        <div id="previewBody"></div>
+
+        <div class="preview-caption">
+          <span>Interactive preview — illustrative UI layout</span>
+          <span class="mono" id="previewMeta">$0 / search · local server</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3-Step Workflow -->
+  <section id="how-it-works">
+    <div class="container">
+      <div class="sec-head">
+        <span class="sec-kicker">How It Works</span>
+        <h2>From niche idea to outreach in three quiet steps</h2>
+        <p>No setup maze, no API keys, no credit counters. Pick a market, let the engine gather &amp; score public data, and reach out directly.</p>
+      </div>
+
+      <div class="steps-grid">
+        <article class="step-card">
+          <div class="step-num">01</div>
+          <h3>Pick Niche &amp; Market</h3>
+          <p>Search any profession across 31 countries — or select <strong>All Countries (Worldwide)</strong> for global niches like SEO, forex trading, or SaaS.</p>
+        </article>
+        <article class="step-card">
+          <div class="step-num">02</div>
+          <h3>Discover &amp; Score Gaps</h3>
+          <p>13 free sources run in parallel with multi-mirror failover and SQLite caching. Real sites are audited for missing SSL, pixels, booking, and hiring signals.</p>
+        </article>
+        <article class="step-card">
+          <div class="step-num">03</div>
+          <h3>Verify &amp; Reach Out</h3>
+          <p>Use 1-click Copy, WhatsApp, Email, tailored pitch modals, the 5-layer Open-Source Email Finder, or export straight to CSV &amp; executive PDF.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- Bento Feature Grid -->
+  <section id="features">
+    <div class="container">
+      <div class="sec-head">
+        <span class="sec-kicker">Core Capabilities</span>
+        <h2>Everything agencies &amp; SDRs need — structured cleanly</h2>
+        <p>Built to surface actionable, high-contrast leads rather than messy unranked dumps.</p>
+      </div>
+
+      <div class="bento">
+        <article class="bento-card wide">
+          <div class="icon-well">💰</div>
+          <h3>Money-Finder Revenue-Gap Scorer</h3>
+          <p>Every discovered website is audited automatically for high-value service opportunities — missing website listing, broken SSL, missing mobile viewport, absent ad pixels, no online booking, and active hiring cues — then paired with an editable outreach pitch.</p>
+          <div class="pill-row">
+            <span class="mini-pill">Hot Money Tier</span>
+            <span class="mini-pill">No Website Filter</span>
+            <span class="mini-pill">Hiring Signals</span>
+            <span class="mini-pill">Tech Stack</span>
+            <span class="mini-pill">1-Click Pitch Modal</span>
+          </div>
+        </article>
+
+        <article class="bento-card">
+          <div class="icon-well">🌍</div>
+          <h3>31 Markets + Global Mode</h3>
+          <p>Target specific countries &amp; cities with localized synonyms, or switch to <strong>All Countries (Worldwide)</strong> to fan out across global hubs and registries.</p>
+        </article>
+
+        <article class="bento-card">
+          <div class="icon-well">📧</div>
+          <h3>Open-Source Email Finder</h3>
+          <p>Parses LinkedIn URL slugs locally (never scrapes LinkedIn), crawls company pages, infers domain patterns, checks MX + catch-all + SMTP <code class="mono">RCPT TO</code>, and labels guesses honestly.</p>
+        </article>
+
+        <article class="bento-card wide">
+          <div class="icon-well">🛡️</div>
+          <h3>Resilient 5-Mirror Failover &amp; Persistent Cache</h3>
+          <p>Free public APIs throttle rapid bursts. Strata pairs per-host rate pacing and circuit breakers with a 5-mirror Overpass pool, L1 memory + L2 SQLite WAL caching, and stale-if-error fallback so back-to-back searches stay fast and dependable.</p>
+          <div class="pill-row">
+            <span class="mini-pill">5 Overpass Mirrors</span>
+            <span class="mini-pill">SQLite WAL Cache</span>
+            <span class="mini-pill">Per-Host Pacing</span>
+            <span class="mini-pill">Live Telemetry</span>
+          </div>
+        </article>
+
+        <article class="bento-card">
+          <div class="icon-well">⚙️</div>
+          <h3>Bulk URL Crawler</h3>
+          <p>Paste up to 25 company URLs to extract verified emails, phones, and social links concurrently — hardened with SSRF protection.</p>
+        </article>
+
+        <article class="bento-card">
+          <div class="icon-well">📄</div>
+          <h3>Executive CSV &amp; PDF Export</h3>
+          <p>Download clean formula-safe CSVs or polished ReportLab PDF briefings ready to share with clients on live calls.</p>
+        </article>
+
+        <article class="bento-card">
+          <div class="icon-well">🔒</div>
+          <h3>Local-First &amp; Hardened</h3>
+          <p>Runs locally with strict static file whitelisting, XSS-safe DOM rendering, zero database persistence of your searches, and zero third-party tracking.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- Sources & Honesty -->
+  <section id="sources">
+    <div class="container">
+      <div class="sec-head">
+        <span class="sec-kicker">Full Transparency</span>
+        <h2>Know exactly where every lead comes from</h2>
+        <p>Trust starts with honest provenance — clear sourcing, strict validation, and zero hidden guesswork.</p>
+      </div>
+
+      <div class="split-2">
+        <div class="panel">
+          <h3><span>🏛️</span> 13 Free Open Data Sources</h3>
+          <ul class="source-list">
+            <li><span>•</span><span><strong>OpenStreetMap Ecosystem</strong> — Overpass (5 mirrors), Photon, and Nominatim</span></li>
+            <li><span>•</span><span><strong>Official Govt Registries</strong> — US SEC EDGAR (EFTS), UK Companies House, France DINUM, Mexico DENUE, Finland YTJ, Japan Corporate Registry</span></li>
+            <li><span>•</span><span><strong>Public Web &amp; Directories</strong> — Business websites crawled directly for emails, phones, socials &amp; tech stack</span></li>
+            <li><span>•</span><span><strong>Developer Channels</strong> — GitHub public user profiles for tech, fintech, and trading niches</span></li>
+          </ul>
+        </div>
+
+        <div class="panel">
+          <h3><span>🚫</span> What Strata Never Does</h3>
+          <ul class="source-list">
+            <li><span>•</span><span><strong>No LinkedIn login scraping</strong> — LinkedIn URL slugs are parsed locally; never logged in or bypassed</span></li>
+            <li><span>•</span><span><strong>No fabricated contacts</strong> — image hashes, placeholders, bogus phone regex hits, and junk portals are stripped strictly</span></li>
+            <li><span>•</span><span><strong>No fake “Verified” badges</strong> — Email Finder separates <code class="mono">Published</code> &amp; <code class="mono">SMTP Verified</code> from <code class="mono">Catch-All</code> &amp; <code class="mono">Best Guess</code></span></li>
+            <li><span>•</span><span><strong>No paid API lock-in</strong> — zero monthly credit bills, zero vendor accounts required</span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Final CTA -->
+  <section>
+    <div class="container">
+      <div class="cta-card">
+        <h2>Ready to inspect real leads in real time?</h2>
+        <p>Open the redesigned tactile workspace to search 31 markets, run the Open-Source Email Finder, or check live source health.</p>
+        <div class="cta-actions">
+          <a href="/dashboard.html" class="btn btn-primary">Open Workspace <span>→</span></a>
+          <a href="/dashboard.html#email-finder" class="btn btn-ceramic">📧 Open Email Finder</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="container">
+    <div class="foot-row">
+      <span><strong>Strata</strong> — Free Open-Data B2B Lead Discovery</span>
+      <div style="display:flex;gap:18px;flex-wrap:wrap;">
+        <a href="/dashboard.html">Workspace</a>
+        <a href="/dashboard.html#email-finder">Email Finder</a>
+        <a href="/api/sources/health" target="_blank" rel="noopener">Health API</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function() {
+  'use strict';
+
+  const previewBody = document.getElementById('previewBody');
+  const previewMeta = document.getElementById('previewMeta');
+  const views = {
+    leads: {
+      meta: '31 markets + All Countries · $0 API cost',
+      html: `
+        <div class="recessed-bar">
+          <span class="recessed-tag">🌍 GLOBAL</span>
+          <span class="recessed-tag">seo</span>
+          <span style="margin-left:auto;font-weight:700;color:#0b6ef3;">Find 25 →</span>
+        </div>
+        <div class="preview-row">
+          <div>
+            <div class="p-name">Sample Dental Clinic</div>
+            <div class="p-sub">Missing online booking &amp; ad pixel</div>
+          </div>
+          <span class="badge b-hot">🔥 Hot Money</span>
+        </div>
+        <div class="preview-row">
+          <div>
+            <div class="p-name">Sample SEO Agency</div>
+            <div class="p-sub">Published email + direct phone</div>
+          </div>
+          <span class="badge b-good">● Good Fit</span>
+        </div>
+        <div class="preview-row">
+          <div>
+            <div class="p-name">Sample Accounting Firm</div>
+            <div class="p-sub">No website listed — verify &amp; pitch</div>
+          </div>
+          <span class="badge b-amber">💰 High Value</span>
+        </div>`
+    },
+    pitch: {
+      meta: 'Auto-generated from real site audit signals',
+      html: `
+        <div class="recessed-bar">
+          <span class="recessed-tag">Subject</span>
+          <span style="font-size:0.76rem;color:#0f1f33;font-weight:600;">Quick idea for your booking flow</span>
+        </div>
+        <div class="preview-row" style="display:block;">
+          <div class="p-name" style="margin-bottom:5px;">Detected Gaps on Audit</div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;">
+            <span class="badge b-hot">No Booking Widget</span>
+            <span class="badge b-amber">Missing Meta Pixel</span>
+          </div>
+          <div class="p-sub" style="line-height:1.5;">
+            “Hi team — noticed visitors can’t book online directly from your site yet. Happy to share a 2-minute mockup if helpful.”
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px;">
+          <span class="recessed-tag">💬 WhatsApp</span>
+          <span class="recessed-tag" style="color:#0b6ef3;">✉️ Copy Pitch</span>
+        </div>`
+    },
+    email: {
+      meta: 'Local slug parser · DNS MX · Catch-all honesty',
+      html: `
+        <div class="recessed-bar">
+          <span class="recessed-tag">in/first-last</span>
+          <span class="recessed-tag">company.com</span>
+          <span style="margin-left:auto;font-weight:700;color:#0c9467;">MX Valid</span>
+        </div>
+        <div class="preview-row">
+          <div>
+            <div class="p-name mono" style="font-size:0.8rem;">name@company.com</div>
+            <div class="p-sub">Found directly on public /team page</div>
+          </div>
+          <span class="badge b-good">Published · 99%</span>
+        </div>
+        <div class="preview-row">
+          <div>
+            <div class="p-name mono" style="font-size:0.8rem;">first.last@company.com</div>
+            <div class="p-sub">Inferred format — not SMTP-confirmed</div>
+          </div>
+          <span class="badge b-blue">Pattern · 75%</span>
+        </div>
+        <div class="preview-row">
+          <div>
+            <div class="p-name mono" style="font-size:0.8rem;">first.last@catchall.com</div>
+            <div class="p-sub">Server accepts all addresses</div>
+          </div>
+          <span class="badge b-amber">Catch-All · 40%</span>
+        </div>`
+    }
+  };
+
+  function showTab(key) {
+    const v = views[key] || views.leads;
+    previewBody.innerHTML = v.html;
+    previewMeta.textContent = v.meta;
+    document.querySelectorAll('.seg-btn').forEach(b => {
+      const on = b.dataset.tab === key;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+  }
+  document.querySelectorAll('.seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => showTab(btn.dataset.tab));
+  });
+  showTab('leads');
+
+  // Pull real live source count when served by run_dashboard.py
+  fetch('/api/stats')
+    .then(r => r.ok ? r.json() : null)
+    .then(d => {
+      if (!d || !d.success) return;
+      const lbl = document.getElementById('liveHealthLabel');
+      const h = d.healthy_sources_count ?? 0;
+      const t = d.active_sources_count ?? 13;
+      const hits = ((d.http_cache && (d.http_cache.mem_hits + d.http_cache.disk_hits)) || 0);
+      lbl.textContent = `${h}/${t} Open Sources Online · ${hits} Cache Hits · $0 API Cost`;
+    })
+    .catch(() => {});
+})();
+</script>
+</body>
+</html>

@@ -1,27 +1,26 @@
-# ⚡ LeadFinder AI — Enterprise Free-First B2B & Verified Leads Intelligence
+# 🔺 Strata — Zero-Cost Open-Data B2B Lead Discovery, Revenue-Gap & Email Intelligence
 
-> **High-Performance Multi-Stage Discovery & Enrichment Engine Running Exclusively on 100% Free/Open Data Sources, Public Registries, OpenStreetMap, Search Discovery & Official Website Crawling.**
+> **High-Performance Multi-Stage Discovery, Website Revenue-Gap Scoring, and Open-Source Email Finder & Validator Running Exclusively on 100% Free Open Data Sources — $0 API Cost.**
 
 ![Python 3.9+](https://img.shields.io/badge/python-3.9+-blue.svg)
 ![Cost](https://img.shields.io/badge/API%20Cost-%E2%82%B90%20%2F%20%240%20(100%25%20Free)-success.svg)
-![Architecture](https://img.shields.io/badge/architecture-Source%20Adapter%20Pipeline-indigo.svg)
-![Zero Database](https://img.shields.io/badge/storage-Pure%20Real--Time%20(No%20DB)-blue.svg)
-![Cloudflare Tunnel](https://img.shields.io/badge/cloudflare-global%20https-F38020.svg)
+![Sources](https://img.shields.io/badge/open%20sources-13%20Adapters-teal.svg)
+![Markets](https://img.shields.io/badge/markets-31%20Countries%20%2B%20Global-indigo.svg)
+![Tests](https://img.shields.io/badge/tests-47%20passing-brightgreen.svg)
 ![License](https://img.shields.io/badge/license-MIT-purple.svg)
 
 ---
 
 ## 📖 Overview
 
-**LeadFinder AI** is an enterprise-grade, multi-stage lead discovery and enrichment platform designed to discover, enrich, verify, and export authentic business leads across global markets at **₹0 / $0 per month**.
+**Strata** is a fast, local-first B2B lead discovery, website audit, and work-email intelligence platform built on **13 free open-data sources** at **$0/month API cost**.
 
-Unlike traditional tools that rely on expensive paid data providers or single brittle web scrapers, LeadFinder AI operates a decoupled **Source-Adapter Pipeline**:
-1. **Official Open Government APIs & Registries** (e.g. Mexico INEGI DENUE, Finland YTJ, UK Companies House, Japan Corporate Number).
-2. **OpenStreetMap Overpass & Photon Geocoding Engine** (city-bounded geographic discovery with category tag strategies and OSM node metadata enrichment).
-3. **Web Search & Tech Developer Discovery** (DuckDuckGo HTML parsing & GitHub developer commit channel).
-4. **Targeted Official Website Crawler** (Jina Reader Markdown Engine + direct HTTP contact subpage spiders with strict domain crawl budgets).
-5. **Strict Country Validation & Deduplication** (100% country isolation and multi-signal fingerprinting).
-6. **Transparent Quality Scoring & Freshness Rotation** (0–100 quality scoring, Tier assignment, and daily non-repeating results).
+- **Landing Page (`/`)**: Light **Frosted Ceramic** overview with live `/api/stats` telemetry, interactive 3-tab preview, and transparent source provenance.
+- **Production Workspace (`/dashboard.html`)**: Structured light-default glassmorphic & tactile cockpit with a collapsible sidebar, 4 KPI tiles, Money-Finder filters, ready-to-send pitch modals, **Source Health Inspector**, **Bulk URL Crawler**, and **CSV / ReportLab PDF** exports.
+- **Global & Local Discovery**: Search **31 target countries** or select **`🌍 All Countries (Worldwide)` (`GLOBAL`)** to fan out across global hubs and open government registries.
+- **Money-Finder Revenue-Gap Scorer**: Audits real business websites for missing websites, missing SSL, missing mobile viewport, absent ad pixels, no online booking, and active hiring cues — and generates personalized pitches + 1-click WhatsApp/Email links.
+- **Open-Source Email Finder & Mail Validator (`#email-finder`)**: Parses pasted LinkedIn URL slugs **locally (zero LinkedIn scraping)**, crawls public company pages, infers corporate email patterns, runs **DNS MX + SPF + DMARC + Catch-All + optional SMTP `RCPT TO`** checks, auto-validates results, and filters out invalid/disposable/dead-MX addresses.
+- **Anti-Throttling Failover & Cache**: Shared `http_client.py` with L1 memory + L2 SQLite WAL persistent cache (`.cache/api_cache.sqlite`), 5-mirror Overpass failover pool, per-host rate pacing, circuit breakers, and stale-if-error fallback.
 
 ---
 
@@ -214,37 +213,45 @@ Every lead is scored transparently with stored score components:
 Dataset dashboard tool/
 ├── engine/
 │   ├── __init__.py                 # Engine exports & singleton orchestrator
-│   ├── country_intelligence.py     # 31-Country metadata, TLDs, calling codes, synonyms
+│   ├── http_client.py              # Pooled HTTP, SQLite WAL cache, rate pacer & 5-mirror Overpass failover
+│   ├── email_finder.py             # 5-layer Open-Source Email Finder & Mail Validator (MX/SPF/DMARC/SMTP)
+│   ├── country_intelligence.py     # 31-Country + GLOBAL metadata, TLDs, calling codes, synonyms
 │   ├── query_planner.py            # Localized keyword generator, city rotation, yield history
 │   ├── normalization.py            # RFC email validation, E.164 phone formatting, domain canonicalization
 │   ├── deduplication.py            # Multi-signal fingerprinting & DeduplicationPool
 │   ├── country_validator.py        # Strict multi-factor country confidence scoring
-│   ├── website_crawler.py          # Jina Reader & targeted crawler with crawl budget
-│   ├── quality_scorer.py           # 0-100 Transparent quality scoring & tier classifier
+│   ├── website_crawler.py          # Obscura, Agent-Reach & Jina Reader targeted crawler
+│   ├── quality_scorer.py           # Quality scoring + Money-Finder revenue-gap & pitch analyzer
 │   ├── freshness_manager.py        # Lead return history & rotation cooldown manager
 │   ├── orchestrator.py             # LeadFinderOrchestrator multi-stage pipeline
 │   └── source_adapters/
-│       ├── __init__.py             # Adapter registry and GLOBAL_HEALTH_MANAGER
+│       ├── __init__.py             # Adapter registry (13 free adapters) & GLOBAL_HEALTH_MANAGER
 │       ├── base.py                 # SourceAdapter, CandidateBusiness, SourceCapabilities, SourceHealth
 │       ├── health_manager.py       # SourceHealthManager (circuit breakers, metrics, cooldowns)
 │       ├── denue_adapter.py        # 🇲🇽 Mexico INEGI DENUE Open API
 │       ├── ytj_adapter.py          # 🇫🇮 Finland PRH YTJ Open Data API
 │       ├── companies_house_adapter.py # 🇬🇧 UK Companies House Public API
+│       ├── france_adapter.py       # 🇫🇷 France DINUM Entreprises Open API
+│       ├── sec_edgar_adapter.py    # 🇺🇸 US SEC EDGAR + EFTS Full-Text API
 │       ├── japan_corp_adapter.py   # 🇯🇵 Japan National Tax Agency Corporate API
-│       ├── overpass_adapter.py     # 🌍 OpenStreetMap Overpass & Photon Geocoder Adapter
-│       ├── web_discovery_adapter.py# 🌍 DuckDuckGo & Jina Search Discovery Adapter
-│       └── tech_channel_adapter.py # 🌍 GitHub Tech Developer & Commit Channel Adapter
+│       ├── overpass_adapter.py     # 🌍 OpenStreetMap Overpass, Photon & Nominatim Adapter
+│       ├── mega_scraper_adapter.py # 🌍 Concurrent B2B Directories & Web Discovery Adapter
+│       ├── web_discovery_adapter.py# 🌍 Web Search Discovery Adapter
+│       └── tech_channel_adapter.py # 🌍 GitHub Public Tech & Trading Profiles Adapter
 ├── scraper_engine.py               # Unified entry point preserving complete backward compatibility
-├── run_dashboard.py                # Stateless backend REST API & server
-├── dashboard.html                  # Clean Data List Web Application UI
+├── run_dashboard.py                # Hardened REST API & static whitelist server
+├── landing.html                    # Frosted Ceramic light landing page (/)
+├── dashboard.html                  # Frosted Ceramic production workspace (/dashboard.html)
 ├── requirements.txt                # Production package dependencies
 ├── pytest.ini                      # Pytest suite configuration & isolation
-├── tests/                          # Automated unit and integration test suite
+├── tests/                          # Automated unit, integration & security test suite (47 tests)
+│   ├── test_email_finder.py        # Email Finder, slug parsing, catch-all & Mail Validator tests
+│   ├── test_money_finder.py        # Money-Finder, cache, Overpass failover & domain filter tests
 │   ├── test_normalization.py       # Phone E.164, email, and domain normalization tests
 │   ├── test_country_validator.py   # Strict country isolation tests
 │   ├── test_deduplication.py       # Multi-signal fingerprinting & merging tests
 │   ├── test_adapters.py            # Adapter capabilities and zero-paid guarantee tests
-│   ├── test_pipeline_integration.py# Full end-to-end integration test
+│   ├── test_pipeline_integration.py# Full end-to-end integration tests
 │   └── test_security_and_export.py # Static whitelist, HEAD protection, SSRF, & PDF export tests
 └── README.md                       # Complete documentation
 ```
@@ -274,8 +281,9 @@ CLI options:
 You will see the startup banner:
 ```
 ============================================================
- [SERVER] LeadFinder AI Enterprise Server Running
- [SERVER] Dashboard URL: http://localhost:8080/dashboard.html
+ [SERVER] Strata Enterprise Server Running
+ [SERVER] Landing URL:   http://localhost:8080/
+ [SERVER] Workspace URL: http://localhost:8080/dashboard.html
  [SERVER] Health API:    http://localhost:8080/api/sources/health
  [SERVER] Live Telemetry: http://localhost:8080/api/stats
  [SERVER] Security: Static whitelist active (Zero source disclosure)
@@ -284,15 +292,16 @@ You will see the startup banner:
 ```
 
 ### 3. Optional Environment Variables
-LeadFinder AI runs 100% out of the box with free open data. For enterprise users with proprietary or high-volume API tokens, optional keys can be provided:
+Strata runs 100% out of the box with free open data. Optional tokens can be provided to raise public rate limits:
 - `COMPANIES_HOUSE_API_KEY`: Free official UK Government Companies House API key.
-- `GITHUB_TOKEN`: GitHub Personal Access Token to raise GitHub API rate limits.
+- `GITHUB_TOKEN`: GitHub Personal Access Token to raise GitHub API rate limits (60/hr → 5,000/hr).
 - `INEGI_DENUE_TOKEN`: Custom INEGI Mexico public API token.
 - `PORT` / `HOST`: Server binding configuration.
 
 ### 4. Open in Browser
-Navigate to:
-👉 **`http://localhost:8080/dashboard.html`**
+- **Landing Page**: `http://localhost:8080/`
+- **Workspace**: `http://localhost:8080/dashboard.html`
+- **Email Finder & Mail Validator**: `http://localhost:8080/dashboard.html#email-finder`
 
 ---
 
@@ -300,11 +309,13 @@ Navigate to:
 
 | Method | Endpoint | Payload / Parameters | Description |
 | :--- | :--- | :--- | :--- |
-| `POST` | `/api/smart-niche-search` | `{"niche": "Dentists", "city": "", "country": "DE", "limit": 100, "deep_crawl": true}` | Primary entry point for multi-stage lead discovery with 100% contact presence guarantee. Strict bounded limit (1–250). |
-| `GET` | `/api/sources/health` | _None_ | Returns real-time health, response times, success counts, and capability metadata for all source adapters. |
-| `POST` | `/api/bulk-scrape` | `{"urls": ["https://site1.com", "https://site2.com"], "country_context": "NL"}` | Crawls a list of custom target URLs in parallel (SSRF-protected) using Scrapling + Jina Reader to extract direct contacts. |
-| `POST` | `/api/export-pdf` | `{"title": "Lead Report", "leads": [...], "niche": "Dentists", "city": "Berlin", "country": "Germany"}` | Generates an executive, publication-grade branded PDF report via ReportLab and streams binary file attachment. |
-| `GET` | `/api/stats` | _None_ | Returns real-time telemetry: active searches, total delivered leads, verified contact counts, PDF export counts, and uptime. |
+| `POST` | `/api/smart-niche-search` | `{"niche": "Dentists", "city": "", "country": "DE", "limit": 25, "deep_crawl": true}` | Multi-stage lead discovery (supports 31 countries + `GLOBAL`, up to 600 leads, auto-validates emails, scores revenue gaps). |
+| `POST` | `/api/find-email` | `{"first_name": "Jane", "last_name": "Doe", "domain": "company.com", "linkedin_url": "", "smtp_probe": true}` | 5-layer Open-Source Email Finder (single or `rows` bulk up to 50) with auto-validation & honest confidence labels. |
+| `POST` | `/api/validate-email` | `{"email": "name@company.com"}` or `{"emails": [...], "keep_valid_only": true}` | Validates Syntax, Disposable domain, DNS MX, SPF, DMARC, Catch-All & optional SMTP `RCPT TO`, filtering out invalid addresses. |
+| `GET` | `/api/sources/health` | _None_ | Returns real-time health, response times, success counts, and capability metadata for all 13 source adapters. |
+| `POST` | `/api/bulk-scrape` | `{"urls": ["https://site1.com", "https://site2.com"], "country_context": "NL"}` | Crawls custom target URLs in parallel (SSRF-protected) to extract direct contacts. |
+| `POST` | `/api/export-pdf` | `{"title": "Lead Report", "leads": [...], "niche": "Dentists", "city": "Berlin", "country": "Germany"}` | Generates an executive branded PDF report via ReportLab and streams the binary file. |
+| `GET` | `/api/stats` | _None_ | Returns live telemetry: searches, delivered leads, contacts, PDF exports, and `http_cache` hit/failover stats. |
 
 ---
 
@@ -329,7 +340,7 @@ or
 python -m unittest discover -s tests -p "test_*.py" -v
 ```
 
-All 22 automated tests validate:
+All 47 automated tests validate:
 - Arbitrary source file disclosure protection and static whitelist.
 - HEAD request prevention against file existence/metadata probing.
 - SSRF prevention against private IP subnets, loopbacks, and cloud metadata.

@@ -48,21 +48,27 @@ class FranceEntreprisesAdapter(SourceAdapter):
         clean_city = city.strip() if city and city.lower() not in ["", "all", "whole country"] else ""
 
         search_term = f"{clean_q} {clean_city}".strip()
-        url = "https://recherche-entreprises.api.gouv.fr/search"
-        params = {
-            "q": search_term,
-            "per_page": min(limit, 25)
-        }
+        import urllib.parse
+        from ..http_client import get_json
+        url = f"https://recherche-entreprises.api.gouv.fr/search?q={urllib.parse.quote(search_term)}&per_page={min(limit, 25)}"
         headers = {
-            "User-Agent": "LeadFinder-AI/2.0 (DINUM-OpenData-Research; contact@leadfinder.local)",
-            "Accept": "application/json"
+            "User-Agent": "LeadFinder-AI/3.0 (DINUM-OpenData-Research; contact@leadfinder.local)",
+            "Accept": "application/json",
         }
 
         try:
-            r = requests.get(url, params=params, headers=headers, timeout=6.0)
-            if r.status_code == 200:
-                data = r.json()
-                results = data.get("results", [])
+            data = get_json(url, headers=headers, timeout=(1.2, 3.5), cache_ttl=300.0, host_cooldown=60.0)
+            results = data.get("results", []) if isinstance(data, dict) else []
+            # Multi-word English queries (e.g. "forex traders") often return 0 in the French registry;
+            # fall back to the primary distinctive keyword (e.g. "forex").
+            if not results and " " in clean_q:
+                words = [w for w in clean_q.split() if len(w) >= 4]
+                if words:
+                    fb_term = f"{words[0]} {clean_city}".strip()
+                    fb_url = f"https://recherche-entreprises.api.gouv.fr/search?q={urllib.parse.quote(fb_term)}&per_page={min(limit, 25)}"
+                    fb_data = get_json(fb_url, headers=headers, timeout=(1.2, 3.5), cache_ttl=300.0, host_cooldown=60.0)
+                    results = fb_data.get("results", []) if isinstance(fb_data, dict) else []
+            if results:
                 for item in results:
                     raw_name = item.get("nom_complet") or item.get("nom_raison_sociale")
                     if not raw_name:

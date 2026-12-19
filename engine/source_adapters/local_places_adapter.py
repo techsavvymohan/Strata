@@ -217,64 +217,58 @@ class LocalCommercialIndexAdapter(SourceAdapter):
 
         target_city = target_cities[0] if target_cities else (city.strip() if city else "Sydney")
         is_generic = query.lower() in ["", "all", "business", "businesses", "people", "professionals", "people & business professionals", "leads", "companies"]
-        urls = []
-        for tc in target_cities:
-            urls.append((tc, f"https://photon.komoot.io/api/?q={urllib.parse.quote(query + ' ' + tc)}&limit=50"))
-            if is_generic:
-                for t in ["office", "amenity", "shop"]:
-                    urls.append((tc, f"https://photon.komoot.io/api/?q={urllib.parse.quote(tc)}&osm_tag={t}&limit=50"))
+        tasks = [(tc, f"{query} {tc}".strip(), "") for tc in target_cities]
+        if is_generic:
+            for tc in target_cities:
+                for t in ("office", "amenity", "shop"):
+                    tasks.append((tc, tc, t))
 
         seen_names = set()
         def fetch_places(item):
-            t_city, u_str = item
+            t_city, q_str, osm_tag = item
             c_batch = []
-            try:
-                resp = requests.get(u_str, headers={"User-Agent": "LeadFinder-AI/2.0"}, timeout=2.5)
-                if resp.status_code == 200:
-                    for f in resp.json().get("features", []):
-                        p = f.get("properties", {})
-                        name = clean_company_name(p.get("name", ""))
-                        if not name or len(name) < 2 or not is_valid_lead_name(name):
-                            continue
-                        if name.lower() in seen_names:
-                            continue
-                        seen_names.add(name.lower())
-                        osm_key = (p.get("osm_key") or "").lower()
-                        if osm_key in ["highway", "boundary", "place", "natural", "landuse", "waterway"]:
-                            continue
-                        res_cc = (p.get("countrycode") or "").upper()
-                        if c_code != "GLOBAL" and res_cc and res_cc != c_code and {res_cc, c_code} not in [{"UK", "GB"}]:
-                            continue
-                        
-                        street = f"{p.get('street', '')} {p.get('housenumber', '')}".strip()
-                        postcode = p.get("postcode", "")
-                        loc_city = p.get("city") or p.get("town") or t_city
-                        full_addr = ", ".join([x for x in [street, postcode, loc_city, country_name] if x])
-                        
-                        c_batch.append(CandidateBusiness(
-                            name=name,
-                            website="",
-                            domain="",
-                            phone=p.get("phone", ""),
-                            email="",
-                            address=full_addr or f"{loc_city}, {country_name}",
-                            city=loc_city,
-                            region=p.get("state", ""),
-                            postal_code=postcode,
-                            country_code=c_code,
-                            industry=query,
-                            source_id="local_commercial_index",
-                            source_url="",
-                            raw_data=p
-                        ))
-            except Exception:
-                pass
+            from ..http_client import photon_search
+            for f in photon_search(q_str, limit=50, osm_tag=osm_tag):
+                p = f.get("properties", {}) or {}
+                name = clean_company_name(p.get("name", ""))
+                if not name or len(name) < 2 or not is_valid_lead_name(name):
+                    continue
+                if name.lower() in seen_names:
+                    continue
+                seen_names.add(name.lower())
+                osm_key = (p.get("osm_key") or "").lower()
+                if osm_key in ("highway", "boundary", "place", "natural", "landuse", "waterway"):
+                    continue
+                res_cc = (p.get("countrycode") or "").upper()
+                if c_code != "GLOBAL" and res_cc and res_cc != c_code and {res_cc, c_code} != {"UK", "GB"}:
+                    continue
+                street = f"{p.get('street', '')} {p.get('housenumber', '')}".strip()
+                postcode = p.get("postcode", "")
+                loc_city = p.get("city") or p.get("town") or t_city
+                full_addr = ", ".join(x for x in (street, postcode, loc_city, country_name) if x)
+                website = p.get("website") or p.get("contact:website") or ""
+                c_batch.append(CandidateBusiness(
+                    name=name,
+                    website=website,
+                    domain="",
+                    phone=p.get("phone") or p.get("contact:phone") or "",
+                    email=p.get("email") or p.get("contact:email") or "",
+                    address=full_addr or f"{loc_city}, {country_name}",
+                    city=loc_city,
+                    region=p.get("state", ""),
+                    postal_code=postcode,
+                    country_code=c_code,
+                    industry=query,
+                    source_id="local_commercial_index",
+                    source_url=website,
+                    raw_data=p,
+                ))
             return c_batch
 
-        with concurrent.futures.ThreadPoolExecutor(max_workers=min(len(urls) + 1, 16)) as pl_exec:
-            future_map = {pl_exec.submit(fetch_places, u): u for u in urls}
+        with concurrent.futures.ThreadPoolExecutor(max_workers=min(len(tasks) + 1, 12)) as pl_exec:
+            future_map = {pl_exec.submit(fetch_places, u): u for u in tasks}
             try:
-                for fut in concurrent.futures.as_completed(future_map.keys(), timeout=3.0):
+                for fut in concurrent.futures.as_completed(future_map.keys(), timeout=2.5):
                     try:
                         b = fut.result()
                         if b:
