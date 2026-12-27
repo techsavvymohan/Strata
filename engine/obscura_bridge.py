@@ -87,9 +87,11 @@ class ObscuraStealthEngine:
         found = shutil.which("obscura")
         if found:
             return found
-        # Check local obscura build directory
+        # Check local obscura submodule build directory
         project_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         candidate_paths = [
+            os.path.join(project_dir, "https_fetcher", "target", "release", "obscura.exe"),
+            os.path.join(project_dir, "https_fetcher", "target", "release", "obscura"),
             os.path.join(project_dir, "obscura", "target", "release", "obscura.exe"),
             os.path.join(project_dir, "obscura", "target", "release", "obscura"),
         ]

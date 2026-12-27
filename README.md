@@ -16,13 +16,13 @@ Self-hosted, zero-cost lead intelligence powered by **13 free open-data sources*
 
 <br />
 
-[Overview](#overview) · [Features](#features) · [Architecture](#architecture) · [Quick Start](#quick-start) · [API Reference](#api-reference) · [Security & Limits](#security--honest-limits) · [Acknowledgments](#acknowledgments)
+[✨ Overview](#-overview) · [🧩 What I Built](#-what-i-built-vs-existing-tools) · [⚡ Features](#-features) · [🏗️ Architecture](#%EF%B8%8F-architecture) · [🚀 Quick Start](#-quick-start) · [🔌 API Reference](#-api-reference) · [🛡️ Security](#%EF%B8%8F-security--honest-limits) · [🙏 Credits](#-acknowledgments--submodules)
 
 </div>
 
 ---
 
-## Overview
+## ✨ Overview
 
 Most B2B lead platforms charge **$49–$299/month** to resell public records — often returning stale lists, unverified catch-all guesses marked `"Verified"`, and raw company names with no sales context.
 
@@ -35,7 +35,23 @@ Most B2B lead platforms charge **$49–$299/month** to resell public records —
 
 ---
 
-## Features
+## 🧩 What I Built vs. Existing Tools
+
+Transparency matters in open source. **Strata** combines a custom end-to-end product, orchestration engine, scoring system, email validator, and UI with proven open-source foundations:
+
+| Layer | Built in Strata (Original) | Existing Open-Source Tool / Submodule |
+| :--- | :--- | :--- |
+| **🎯 Discovery & Backfill** | 7-stage orchestrator, 13 adapter integrations, niche-filtered Overpass, DuckDuckGo HTML fallback, multi-query GitHub discovery, reachable-lead backfill, strict contact-only filter | Public APIs & Open Data (OSM, SEC EDGAR, Companies House, DINUM, DENUE, YTJ, NTA, GitHub) |
+| **💰 Money-Finder & Pitching** | Website revenue-gap detector, Opportunity Score (`0–100`), Money Tier ranking, tailored Email/WhatsApp pitch generator | — |
+| **📧 Email Finder & Validator** | Local LinkedIn slug parser (zero scraping), multi-word surname ranking, DNS MX/SPF/DMARC/catch-all/SMTP validator, RBL detection, auto-strip invalid addresses | `dnspython` |
+| **⚡ Resilience & Caching** | L1 memory + L2 SQLite WAL cache, 5-mirror Overpass failover pool, per-host rate pacer, circuit breakers, stale-if-error fallback | Python `sqlite3`, `requests` |
+| **🌐 JS Rendering & Previews** | Dual-mode bridge, 1-shot DOM runtime signal extraction, 24h-cached screenshot preview endpoint, SSRF hardening | [context-dot-dev/blood-browser](https://github.com/context-dot-dev/blood-browser) *(optional binary)* |
+| **📄 Web Reading & HTTP** | Crawler budget manager, JSON-LD / Cloudflare `data-cfemail` decoder, honest `blocked_by_waf` (`Protected`) status | [Panniantong/agent-reach](https://github.com/Panniantong/agent-reach) (`web_reading/`) · [h4ckf0r0day/obscura](https://github.com/h4ckf0r0day/obscura) (`https_fetcher/`) |
+| **🎨 UI, Security & Exports** | Frosted Ceramic landing page & workspace, custom `S` logo, strict static whitelist, XSS/CSV-formula guards, Strata-branded `720pt` PDF reports, **60 pytest tests** | `beautifulsoup4`, `lxml`, `phonenumbers`, `reportlab`, `pytest` |
+
+---
+
+## ⚡ Features
 
 - **Frosted Ceramic UI (`/` & `/dashboard.html`)** — Light-first glassmorphic landing page and tactile production workspace (with optional dark mode), custom folded-ribbon `S` mark, and zero frontend build step.
 - **31 Countries + `GLOBAL` Mode** — Prospect locally (e.g., `DE · Berlin · Dentist`) or search worldwide (`GLOBAL · forex traders`, `GLOBAL · ecommerce`).
@@ -48,7 +64,7 @@ Most B2B lead platforms charge **$49–$299/month** to resell public records —
 
 ---
 
-## Architecture
+## 🏗️ Architecture
 
 ```text
 [ Niche + Country (or GLOBAL) + City + Limit (10–500) ]
@@ -98,7 +114,7 @@ Most B2B lead platforms charge **$49–$299/month** to resell public records —
 
 ---
 
-## Blood Browser JS Engine
+## 🧬 Blood Browser JS Engine
 
 Strata supports [context-dot-dev/blood-browser](https://github.com/context-dot-dev/blood-browser) via [engine/blood_browser_bridge.py](engine/blood_browser_bridge.py) in two modes:
 
@@ -111,7 +127,7 @@ If Blood Browser is not installed, Strata runs cleanly using static HTML fetchin
 
 ---
 
-## Open-Data Sources
+## 🌍 Open-Data Sources
 
 | Channel | Adapter ID | Data Provided |
 | :--- | :--- | :--- |
@@ -131,20 +147,20 @@ If Blood Browser is not installed, Strata runs cleanly using static HTML fetchin
 
 ---
 
-## Supported Markets
+## 🗺️ Supported Markets
 
 `GLOBAL` · `US` · `UK` · `DE` · `NL` · `FR` · `CH` · `AT` · `BE` · `IE` · `DK` · `SE` · `NO` · `FI` · `IT` · `ES` · `PT` · `PL` · `CA` · `AU` · `NZ` · `SG` · `AE` · `JP` · `MX` · `IN` · `ZA` · `BR` · `HK` · `MY` · `PH`
 
 ---
 
-## Quick Start
+## 🚀 Quick Start
 
 ### Prerequisites
 - **Python 3.9+**
 
 ### Install & Run
 ```bash
-git clone https://github.com/techsavvymohan/Strata.git
+git clone --recurse-submodules https://github.com/techsavvymohan/Strata.git
 cd Strata
 pip install -r requirements.txt
 python run_dashboard.py --port 8080
@@ -187,7 +203,7 @@ Download the latest release binary from [context-dot-dev/blood-browser/releases]
 
 ---
 
-## API Reference
+## 🔌 API Reference
 
 | Method | Endpoint | Description |
 | :--- | :--- | :--- |
@@ -206,7 +222,7 @@ Download the latest release binary from [context-dot-dev/blood-browser/releases]
 
 ---
 
-## Security & Honest Limits
+## 🛡️ Security & Honest Limits
 
 ### Built-In Protections
 - **Strict Static Whitelist (`GET` & `HEAD`)** — Only serves `/`, `/index.html`, `/landing.html`, and `/dashboard.html`. Blocks `.py`, `.git`, `.env`, `.sqlite`, and test files (`404`).
@@ -221,7 +237,7 @@ Download the latest release binary from [context-dot-dev/blood-browser/releases]
 
 ---
 
-## Project Structure
+## 📁 Project Structure
 
 ```text
 Strata/
@@ -252,7 +268,7 @@ Strata/
 
 ---
 
-## Testing
+## 🧪 Testing
 
 ```bash
 python -m pytest -v
@@ -269,21 +285,24 @@ Includes **60 passing automated tests** across:
 
 ---
 
-## Acknowledgments
+## 🙏 Acknowledgments & Submodules
 
-Strata builds on and integrates ideas and tools from the open-source community:
+Strata openly credits the upstream open-source projects it integrates and builds upon:
 
-- [context-dot-dev/blood-browser](https://github.com/context-dot-dev/blood-browser) — Lightweight single-binary JS headless browser
-- [Panniantong/agent-reach](https://github.com/Panniantong/agent-reach) — Public web/markdown channel reading patterns
-- [h4ckf0r0day/obscura](https://github.com/h4ckf0r0day/obscura) — Stealth HTTP header emulation & anti-bot detection patterns
-- Core Python ecosystem: `requests`, `beautifulsoup4`, `lxml`, `dnspython`, `phonenumbers`, `reportlab`, `httpx`, `pytest`
+| Project | Submodule / Mode | Role in Strata |
+| :--- | :--- | :--- |
+| [Panniantong/agent-reach](https://github.com/Panniantong/agent-reach) | `web_reading/` *(Git submodule)* | Public web & markdown channel reading patterns |
+| [h4ckf0r0day/obscura](https://github.com/h4ckf0r0day/obscura) | `https_fetcher/` *(Git submodule)* | HTTP header emulation & anti-bot challenge detection patterns |
+| [context-dot-dev/blood-browser](https://github.com/context-dot-dev/blood-browser) | `.tools/blood-browser[.exe]` *(optional binary)* | Lightweight single-binary JS headless browser |
+
+Core Python ecosystem: `requests`, `beautifulsoup4`, `lxml`, `dnspython`, `phonenumbers`, `reportlab`, `httpx`, `pytest`.
 
 ---
 
-## Contributing
+## 🤝 Contributing
 
 Contributions, bug reports, and new free open-data adapters are welcome. Please open an issue or pull request, and keep `python -m pytest -v` passing.
 
-## License
+## 📄 License
 
 Released under the **MIT License**. Third-party open-source projects retain their respective licenses.

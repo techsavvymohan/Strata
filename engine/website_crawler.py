@@ -36,11 +36,13 @@ import os
 import sys
 import importlib
 
-# Ensure agent_reach_repo is available for direct imports
+# Ensure agent-reach submodule is available for direct imports
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-AGENT_REACH_PATH = os.path.join(PROJECT_ROOT, "agent_reach_repo")
-if os.path.isdir(AGENT_REACH_PATH) and AGENT_REACH_PATH not in sys.path:
-    sys.path.insert(0, AGENT_REACH_PATH)
+for _ar_dir in ("web_reading", "agent_reach_repo"):
+    AGENT_REACH_PATH = os.path.join(PROJECT_ROOT, _ar_dir)
+    if os.path.isdir(AGENT_REACH_PATH) and AGENT_REACH_PATH not in sys.path:
+        sys.path.insert(0, AGENT_REACH_PATH)
+        break
 
 WebChannel = None
 HAS_AGENT_REACH = False
