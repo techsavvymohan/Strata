@@ -17,7 +17,9 @@ import urllib.parse
 from typing import Optional, Dict, Any, List
 
 import requests
+from requests.adapters import HTTPAdapter
 import urllib3
+import urllib3.exceptions
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 USER_AGENTS = [
@@ -76,7 +78,7 @@ class ObscuraStealthEngine:
     def __init__(self):
         self._obscura_bin = self._find_obscura_binary()
         self._session = requests.Session()
-        adapter = requests.adapters.HTTPAdapter(pool_connections=25, pool_maxsize=50)
+        adapter = HTTPAdapter(pool_connections=25, pool_maxsize=50)
         self._session.mount("https://", adapter)
         self._session.mount("http://", adapter)
 
@@ -127,7 +129,7 @@ class ObscuraStealthEngine:
         except Exception:
             return ""
 
-    def fetch_stealth(self, url: str, timeout: int = 4) -> str:
+    def fetch_stealth(self, url: str, timeout: float = 4.0) -> str:
         """
         Fetches webpage text using Obscura stealth protocol:
         1. If Obscura binary exists: invoke obscura --stealth fetch <url> --dump text
@@ -140,7 +142,7 @@ class ObscuraStealthEngine:
         if self._obscura_bin:
             try:
                 proc = subprocess.run(
-                    [self._obscura_bin, "--stealth", "fetch", url, "--dump", "text", "--timeout", str(timeout)],
+                    [self._obscura_bin, "--stealth", "fetch", url, "--dump", "text", "--timeout", str(max(1, int(round(timeout))))],
                     capture_output=True,
                     text=True,
                     timeout=timeout + 2,

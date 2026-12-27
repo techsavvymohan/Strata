@@ -1651,8 +1651,13 @@
           </tr>`;
       }).join('');
 
+      const bb = sData.blood_browser || {};
+      const bbBadge = bb.available
+        ? `<span class="tier-badge t-good">${escHtml(bb.mode)} · ${escHtml(bb.version || 'ready')}</span>`
+        : `<span class="tier-badge t-low">unavailable</span>`;
+
       healthModalContent.innerHTML = `
-        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px;">
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px;">
           <div style="background:var(--well-bg);padding:10px 12px;border-radius:12px;box-shadow:var(--shadow-well);">
             <div class="mono" style="font-size:1.1rem;font-weight:700;">${escHtml(sData.healthy_sources_count || 0)}/${escHtml(sData.active_sources_count || 13)}</div>
             <div style="font-size:0.7rem;color:var(--ink-muted);font-weight:600;">Healthy Sources</div>
@@ -1669,6 +1674,13 @@
             <div class="mono" style="font-size:1.1rem;font-weight:700;">${escHtml(sData.total_searches || 0)}</div>
             <div style="font-size:0.7rem;color:var(--ink-muted);font-weight:600;">Session Searches</div>
           </div>
+        </div>
+        <div style="margin-bottom:12px;padding:10px 13px;border-radius:12px;background:var(--well-bg);box-shadow:var(--shadow-well);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;font-size:0.76rem;">
+          <div>
+            <strong>Blood Browser JS Engine</strong>
+            <span style="color:var(--ink-muted);margin-left:8px;">${escHtml(bb.renders || 0)} renders · ${escHtml(bb.screenshots || 0)} shots (${escHtml(bb.screenshot_cache_hits || 0)} cached) · ${escHtml(bb.avg_ms || 0)}ms avg</span>
+          </div>
+          ${bbBadge}
         </div>
         <div style="overflow-x:auto;border:1px solid var(--divider);border-radius:14px;">
           <table style="min-width:560px;">
@@ -2019,10 +2031,14 @@
           </div>
           ${email ? `<button class="btn btn-secondary" type="button" style="padding:4px 9px;font-size:0.74rem;" onclick="copyToClipboard('${escAttr(email)}', 'Email')">Copy</button>` : ''}
         </div>
-        <div>
-          <div style="font-size:0.66rem;color:var(--ink-muted);text-transform:uppercase;font-weight:700;">Website</div>
-          <div style="font-size:0.84rem;">${website ? `<a href="${escHtml(website)}" target="_blank" rel="noopener" style="color:var(--cobalt);font-weight:600;">${escHtml(l.domain || website)}</a>` : '<span style="color:var(--coral);font-weight:700;">No website listed — verify &amp; pitch</span>'}</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <div>
+            <div style="font-size:0.66rem;color:var(--ink-muted);text-transform:uppercase;font-weight:700;">Website</div>
+            <div style="font-size:0.84rem;">${website ? `<a href="${escHtml(website)}" target="_blank" rel="noopener" style="color:var(--cobalt);font-weight:600;">${escHtml(l.domain || website)}</a>` : '<span style="color:var(--coral);font-weight:700;">No website listed — verify &amp; pitch</span>'}</div>
+          </div>
+          ${website ? `<button class="btn btn-secondary" type="button" id="btnCapturePreview" style="padding:4px 9px;font-size:0.74rem;" onclick="captureSitePreview('${escAttr(website)}')">Preview site</button>` : ''}
         </div>
+        <div id="sitePreviewSlot" style="display:none;"></div>
         <div style="font-size:0.78rem;color:var(--ink-soft);"><strong>Location:</strong> ${escHtml(city || '—')}</div>
         ${tech.length ? `<div style="font-size:0.75rem;color:var(--ink-soft);"><strong>Tech:</strong> ${tech.map(t => `<span class="tag-mini" style="margin-right:4px;">${escHtml(t)}</span>`).join('')}</div>` : ''}
         ${(socials.linkedin || socials.instagram || socials.facebook) ? `
@@ -2050,6 +2066,38 @@
   };
   btnCloseLeadModal.addEventListener('click', () => leadDetailModal.classList.remove('open'));
   leadDetailModal.addEventListener('click', e => { if (e.target === leadDetailModal) leadDetailModal.classList.remove('open'); });
+
+  window.captureSitePreview = async function(targetUrl) {
+    const slot = document.getElementById('sitePreviewSlot');
+    const btn = document.getElementById('btnCapturePreview');
+    if (!slot || !targetUrl) return;
+    slot.style.display = 'block';
+    slot.innerHTML = `<div style="font-size:0.74rem;color:var(--ink-muted);padding:6px 0;">Rendering preview with Blood Browser…</div>`;
+    if (btn) btn.disabled = true;
+    try {
+      const resp = await fetch('/api/blood-browser/screenshot', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: targetUrl, quality: 72 })
+      });
+      const data = await resp.json();
+      if (!resp.ok || !data.success) throw new Error(data.error || 'Preview unavailable');
+      const m = data.meta || {};
+      const tag = m.cached ? 'cached · 0ms' : `${Math.round(m.elapsed_ms || 0)}ms`;
+      slot.innerHTML = `
+        <div style="margin-top:6px;border:1px solid var(--border);border-radius:10px;overflow:hidden;background:var(--glass-strong);">
+          <img src="${escHtml(data.image_data_url)}" alt="Website preview" style="width:100%;display:block;max-height:240px;object-fit:cover;object-position:top;" />
+          <div style="padding:4px 8px;font-size:0.68rem;color:var(--ink-muted);display:flex;justify-content:space-between;">
+            <span>Blood Browser live render</span>
+            <span class="mono">${escHtml(tag)}</span>
+          </div>
+        </div>`;
+    } catch (e) {
+      slot.innerHTML = `<div style="font-size:0.74rem;color:var(--coral);padding:4px 0;">${escHtml(e.message)}</div>`;
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  };
 
   // ── Bulk URL Crawler ────────────────────────────────────
   btnOpenPowerModal.addEventListener('click', () => { closeSidebar(); powerModal.classList.add('open'); });

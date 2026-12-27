@@ -21,11 +21,13 @@ from typing import Dict, List, Any, Optional, Set
 import concurrent.futures
 import warnings
 import urllib3
+import urllib3.exceptions
 warnings.filterwarnings("ignore", category=XMLParsedAsHTMLWarning)
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
+_dns_resolver: Any = None
 try:
-    import dns.resolver
+    import dns.resolver as _dns_resolver
     HAS_DNS = True
 except Exception:
     HAS_DNS = False
@@ -53,6 +55,7 @@ except Exception:
 from .normalization import normalize_domain, normalize_email, normalize_phone, clean_company_name
 from .country_intelligence import get_country_config
 from .obscura_bridge import GLOBAL_OBSCURA
+from .blood_browser_bridge import GLOBAL_BLOOD_BROWSER, looks_like_spa_or_thin
 
 USER_AGENTS = [
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36",
@@ -146,7 +149,7 @@ def decode_cloudflare_email(cf_hex: str) -> str:
         return ""
 
 
-def _get_html(url: str, timeout: int = 4) -> str:
+def _get_html(url: str, timeout: float = 4.0) -> str:
     """
     Fetch URL using Obscura Stealth Engine and Agent-Reach / Jina Reader fallback.
     """
@@ -176,15 +179,21 @@ def _get_html(url: str, timeout: int = 4) -> str:
     return ""
 
 
-def read_url_jina_markdown(url: str, timeout: int = 8) -> str:
+def read_url_jina_markdown(url: str, timeout: float = 8.0) -> str:
     """
-    Agent-Reach Jina Reader Engine (pooled with circuit breaker):
-    Fetches clean Markdown and plain text for any URL via r.jina.ai.
+    Clean Markdown reader: tries local JS-capable Blood Browser FIRST (zero external
+    rate limits), then falls back to Agent-Reach Jina Reader (r.jina.ai).
     """
-    from .http_client import get_text
     clean_target = str(url).strip()
     if not clean_target.startswith("http"):
         clean_target = "https://" + clean_target
+
+    if GLOBAL_BLOOD_BROWSER.is_available():
+        bb_md = GLOBAL_BLOOD_BROWSER.fetch_markdown(clean_target, timeout_ms=min(int(timeout * 1000), 9000))
+        if bb_md and len(bb_md.strip()) >= 80 and not _is_blocked(bb_md):
+            return bb_md
+
+    from .http_client import get_text
     jina_url = f"https://r.jina.ai/{clean_target}"
     headers = {
         "User-Agent": "LeadFinder-AI/3.0 (research-crawler@leadfinder.local)",
@@ -202,10 +211,10 @@ def verify_email_dns_mx(email_str: str) -> bool:
     domain = email_str.split("@")[-1].strip().lower()
     if domain in _MX_CACHE:
         return _MX_CACHE[domain]
-    if not HAS_DNS:
+    if not HAS_DNS or _dns_resolver is None:
         return True
     try:
-        answers = dns.resolver.resolve(domain, 'MX', lifetime=2.0)
+        answers = _dns_resolver.resolve(domain, 'MX', lifetime=2.0)
         ok = len(answers) > 0
     except Exception:
         ok = False
@@ -251,7 +260,7 @@ def extract_money_signals(html: str, website_url: str) -> Dict[str, Any]:
     return {"signals": signals, "tech_stack": tech_stack}
 
 
-def extract_contacts_from_html_and_text(html_or_text: str, country_code: str = "US") -> Dict[str, List[str]]:
+def extract_contacts_from_html_and_text(html_or_text: str, country_code: str = "US") -> Dict[str, Any]:
     """
     Maximum-yield contact extraction using:
     1. BS4 HTML parsing: mailto:, tel:, Cloudflare data-cfemail, WhatsApp, JSON-LD schemas, hCard
@@ -274,7 +283,7 @@ def extract_contacts_from_html_and_text(html_or_text: str, country_code: str = "
 
             # 1. Cloudflare data-cfemail anti-scrape decoding
             for tag in soup.find_all(attrs={"data-cfemail": True}):
-                cf_hex = tag["data-cfemail"].strip()
+                cf_hex = str(tag.get("data-cfemail") or "").strip()
                 decoded = decode_cloudflare_email(cf_hex)
                 norm = normalize_email(decoded)
                 if norm and norm not in emails:
@@ -282,7 +291,7 @@ def extract_contacts_from_html_and_text(html_or_text: str, country_code: str = "
 
             # 2. mailto: anchor links
             for a in soup.find_all("a", href=True):
-                href = a["href"].strip()
+                href = str(a.get("href") or "").strip()
                 if href.lower().startswith("mailto:"):
                     em = urllib.parse.unquote(href.split(":", 1)[-1].split("?")[0].strip())
                     norm_em = normalize_email(em)
@@ -296,7 +305,7 @@ def extract_contacts_from_html_and_text(html_or_text: str, country_code: str = "
 
             # 3. tel:, whatsapp:, and callto: anchor links
             for a in soup.find_all("a", href=True):
-                href = a["href"].strip()
+                href = str(a.get("href") or "").strip()
                 if href.lower().startswith(("tel:", "callto:")):
                     ph = urllib.parse.unquote(href.split(":", 1)[-1].split("?")[0].strip())
                     e164, disp_ph, _ = normalize_phone(ph, country_code)
@@ -323,8 +332,9 @@ def extract_contacts_from_html_and_text(html_or_text: str, country_code: str = "
                     for item in items:
                         if not isinstance(item, dict):
                             continue
-                        ld_email = item.get("email") or item.get("contactPoint", {}).get("email", "") if isinstance(item.get("contactPoint"), dict) else ""
-                        ld_tel = item.get("telephone") or item.get("phone") or (item.get("contactPoint", {}).get("telephone", "") if isinstance(item.get("contactPoint"), dict) else "")
+                        cp = item.get("contactPoint")
+                        ld_email = item.get("email") or (cp.get("email", "") if isinstance(cp, dict) else "")
+                        ld_tel = item.get("telephone") or item.get("phone") or (cp.get("telephone", "") if isinstance(cp, dict) else "")
                         ld_name = item.get("name") or item.get("legalName") or ""
                         ld_addr_obj = item.get("address")
                         ld_addr = ""
@@ -378,7 +388,7 @@ def extract_contacts_from_html_and_text(html_or_text: str, country_code: str = "
 
             # 5. Meta tags (some sites put contact in meta)
             for meta in soup.find_all("meta", {"name": re.compile(r"email|phone|telephone", re.I)}):
-                content = meta.get("content", "")
+                content = str(meta.get("content") or "")
                 if "@" in content:
                     em = normalize_email(content)
                     if em and em not in emails:
@@ -507,9 +517,11 @@ class TargetedWebsiteCrawler:
         found_address = ""
         socials = {"instagram": "", "facebook": "", "linkedin": ""}
 
-        # ── Step 1: Fetch the exact URL provided (could be a directory subpage) ────────────
+        # ── Step 1: Fast static fetch (Obscura) ───────────────────────────────────────────
         homepage_html = _get_html(clean_url, timeout=3.5)
         money_info = extract_money_signals(homepage_html, clean_url)
+        rendered_by_bb = False
+        bb_contact_links: List[str] = []
         if homepage_html:
             hc = extract_contacts_from_html_and_text(homepage_html, country_code)
             all_emails.extend(hc["emails"])
@@ -520,8 +532,90 @@ class TargetedWebsiteCrawler:
                 if sv and not socials.get(sk):
                     socials[sk] = sv
 
-        # ── Step 2: Jina Reader fallback ONLY if homepage failed completely ─────────────────
-        if not all_emails and not all_phones:
+        # ── Step 2: Blood Browser 1-shot JS render for SPAs, thin shells, or missing contacts ─
+        if GLOBAL_BLOOD_BROWSER.is_available() and (
+            looks_like_spa_or_thin(homepage_html) or (not all_emails and not all_phones)
+        ):
+            bb_res = GLOBAL_BLOOD_BROWSER.render_for_lead_enrichment(clean_url, timeout_ms=8000)
+            if bb_res:
+                rendered_by_bb = True
+                bb_html = bb_res.get("html") or ""
+                bb_md = bb_res.get("markdown") or ""
+                raw_data = bb_res.get("data")
+                bb_data: Dict[str, Any] = raw_data if isinstance(raw_data, dict) else {}
+
+                # Re-run money signal audit on full JS-rendered HTML when richer than static
+                if bb_html and len(bb_html) > len(homepage_html or ""):
+                    homepage_html = bb_html
+                    money_info = extract_money_signals(bb_html, clean_url)
+
+                # Merge live JS runtime signals (window.fbq, gtag, Calendly, Shopify, Intercom, hiring links)
+                raw_rt = bb_data.get("runtime")
+                rt: Dict[str, Any] = raw_rt if isinstance(raw_rt, dict) else {}
+                raw_sig = money_info.get("signals")
+                sig: Dict[str, Any] = raw_sig if isinstance(raw_sig, dict) else {}
+                money_info["signals"] = sig
+                raw_tech = money_info.get("tech_stack")
+                tech: List[str] = raw_tech if isinstance(raw_tech, list) else []
+                money_info["tech_stack"] = tech
+                if rt.get("fb_pixel"):
+                    sig["has_meta_pixel"] = True
+                    if "Meta Pixel" not in tech:
+                        tech.append("Meta Pixel")
+                if rt.get("google_tag"):
+                    sig["has_google_tag"] = True
+                    if "Google Analytics / Tag" not in tech:
+                        tech.append("Google Analytics / Tag")
+                if rt.get("shopify") and "Shopify" not in tech:
+                    tech.append("Shopify")
+                if rt.get("calendly"):
+                    sig["has_online_booking"] = True
+                    if "Calendly" not in tech:
+                        tech.append("Calendly")
+                if rt.get("hubspot") and "HubSpot" not in tech:
+                    tech.append("HubSpot")
+                if rt.get("intercom") or rt.get("crisp") or rt.get("tawk"):
+                    sig["has_live_chat"] = True
+                if rt.get("hotjar") and "Hotjar" not in tech:
+                    tech.append("Hotjar")
+                if rt.get("has_viewport") is True:
+                    sig["has_mobile_viewport"] = True
+                if bb_data.get("hiring_links"):
+                    sig["is_hiring"] = True
+
+                # Direct mailto/tel links discovered after JS hydration
+                for raw_em in (bb_data.get("mailto") or []):
+                    nm = normalize_email(raw_em)
+                    if nm and nm not in all_emails:
+                        all_emails.append(nm)
+                for raw_ph in (bb_data.get("tel") or []):
+                    e164, fmt, _ = normalize_phone(raw_ph, country_code)
+                    fp = fmt or e164
+                    if fp and fp not in all_phones:
+                        all_phones.append(fp)
+                for sk, sv in (bb_data.get("socials") or {}).items():
+                    if sv and not socials.get(sk):
+                        socials[sk] = sv
+
+                # Dynamically discovered contact/about/team/impressum links for Step 3
+                for cl in (bb_data.get("contact_links") or []):
+                    if isinstance(cl, str) and cl.startswith("http") and cl not in bb_contact_links:
+                        bb_contact_links.append(cl)
+
+                # Extract contacts from rendered HTML + Markdown
+                for blob in (bb_html, bb_md):
+                    if blob:
+                        bc = extract_contacts_from_html_and_text(blob, country_code)
+                        all_emails.extend(bc["emails"])
+                        all_phones.extend(bc["phones"])
+                        all_names.extend(bc.get("names", []))
+                        all_addresses.extend(bc.get("addresses", []))
+                        for sk, sv in bc.get("socials", {}).items():
+                            if sv and not socials.get(sk):
+                                socials[sk] = sv
+
+        # ── Step 2b: Markdown fallback ONLY if still empty ────────────────────────────────
+        if not all_emails and not all_phones and not rendered_by_bb:
             jina_md = read_url_jina_markdown(clean_url, timeout=4)
             if jina_md:
                 jc = extract_contacts_from_html_and_text(jina_md, country_code)
@@ -531,20 +625,21 @@ class TargetedWebsiteCrawler:
                     if sv and not socials.get(sk):
                         socials[sk] = sv
 
-        # ── Step 3: Concurrent subpage crawling (only if missing contact info) ──────────────
+        # ── Step 3: Concurrent subpage crawling (prefers live Blood Browser discovered links) ─
         subpages: List[str] = []
         if not (all_emails and all_phones):
-            subpages = COUNTRY_SUBPAGES.get(country_code.upper(), DEFAULT_SUBPAGES)[:self.max_subpages]
+            static_subs = [f"https://{domain}{p}" for p in COUNTRY_SUBPAGES.get(country_code.upper(), DEFAULT_SUBPAGES)]
+            sub_urls = list(dict.fromkeys(bb_contact_links + static_subs))[:self.max_subpages]
+            subpages = sub_urls
 
-            def fetch_subpage(path: str):
-                sub_url = f"https://{domain}{path}"
+            def fetch_subpage(sub_url: str):
                 html = _get_html(sub_url, timeout=2.5)
                 if html:
                     return extract_contacts_from_html_and_text(html, country_code)
                 return {"emails": [], "phones": [], "names": [], "addresses": []}
 
-            with concurrent.futures.ThreadPoolExecutor(max_workers=min(len(subpages), 4)) as ex:
-                future_map = {ex.submit(fetch_subpage, p): p for p in subpages}
+            with concurrent.futures.ThreadPoolExecutor(max_workers=min(max(len(sub_urls), 1), 4)) as ex:
+                future_map = {ex.submit(fetch_subpage, u): u for u in sub_urls}
                 try:
                     for fut in concurrent.futures.as_completed(future_map.keys(), timeout=3.0):
                         try:
@@ -602,6 +697,7 @@ class TargetedWebsiteCrawler:
             "socials": socials,
             "signals": money_info["signals"],
             "tech_stack": money_info["tech_stack"],
+            "rendered_by_blood_browser": rendered_by_bb,
         }
 
         if len(self._domain_cache) > 5000:
@@ -656,7 +752,7 @@ class TargetedWebsiteCrawler:
                 a_tag = h2.find("a") if h2 else None
                 if not a_tag:
                     continue
-                raw_url = a_tag.get("href", "")
+                raw_url = str(a_tag.get("href") or "")
                 if "/ck/a?!" in raw_url and "&u=" in raw_url:
                     try:
                         import base64

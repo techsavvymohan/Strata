@@ -33,6 +33,7 @@ from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 import scraper_engine
 import engine
 from engine import email_finder
+from engine.blood_browser_bridge import GLOBAL_BLOOD_BROWSER
 
 # Global thread-safe telemetry & session metrics
 SERVER_STATS = {
@@ -167,7 +168,7 @@ class RealTimeLeadFinderHandler(SimpleHTTPRequestHandler):
             self.end_headers()
             return
 
-        if path in ("/api/sources/health", "/api/stats"):
+        if path in ("/api/sources/health", "/api/stats", "/api/blood-browser/status"):
             self.send_response(200)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.end_headers()
@@ -219,6 +220,14 @@ class RealTimeLeadFinderHandler(SimpleHTTPRequestHandler):
             })
             return
 
+        # ── 3b. BLOOD BROWSER ENGINE STATUS ─────────────────────
+        if path == "/api/blood-browser/status":
+            self._send_json(200, {
+                "success": True,
+                "blood_browser": GLOBAL_BLOOD_BROWSER.get_status(),
+            })
+            return
+
         # ── 4. LIVE TELEMETRY & STATS API ───────────────────────
         if path == "/api/stats":
             uptime = round(time.time() - SERVER_STATS["start_time"], 1)
@@ -240,6 +249,7 @@ class RealTimeLeadFinderHandler(SimpleHTTPRequestHandler):
                 "active_sources_count": len(reports),
                 "healthy_sources_count": healthy_sources,
                 "http_cache": engine.http_client.get_cache_stats(),
+                "blood_browser": GLOBAL_BLOOD_BROWSER.get_status(),
                 "mode": "stateless_in_memory_no_db"
             })
             return
@@ -449,6 +459,78 @@ class RealTimeLeadFinderHandler(SimpleHTTPRequestHandler):
                 self._send_json(200, res)
                 return
 
+            except ValueError as ve:
+                self._send_json(400, {"success": False, "error": str(ve)})
+                return
+            except Exception as e:
+                traceback.print_exc()
+                self._send_json(500, {"success": False, "error": str(e)})
+                return
+
+        # ── 2d. BLOOD BROWSER VISUAL SCREENSHOT AUDIT ───────────
+        elif path == "/api/blood-browser/screenshot":
+            try:
+                body = self._read_json_body()
+                url = str(body.get("url", "")).strip()
+                if not url.startswith(("http://", "https://")):
+                    url = "https://" + url if url else ""
+                if not url or not _is_ssrf_safe_url(url):
+                    raise ValueError("Invalid or blocked URL (SSRF protection)")
+                if not GLOBAL_BLOOD_BROWSER.is_available():
+                    self._send_json(503, {"success": False, "error": "Blood Browser binary/server not available"})
+                    return
+                full_page = bool(body.get("full_page", False))
+                quality = int(body.get("quality", 72))
+                img_bytes, meta = GLOBAL_BLOOD_BROWSER.take_screenshot_jpeg(
+                    url, viewport="1280x720", quality=quality, full_page=full_page
+                )
+                if not img_bytes:
+                    self._send_json(502, {"success": False, "error": meta.get("error", "Screenshot failed")})
+                    return
+                import base64
+                b64 = base64.b64encode(img_bytes).decode("ascii")
+                self._send_json(200, {
+                    "success": True,
+                    "url": url,
+                    "image_data_url": f"data:image/jpeg;base64,{b64}",
+                    "meta": meta,
+                })
+                return
+            except ValueError as ve:
+                self._send_json(400, {"success": False, "error": str(ve)})
+                return
+            except Exception as e:
+                traceback.print_exc()
+                self._send_json(500, {"success": False, "error": str(e)})
+                return
+
+        # ── 2e. BLOOD BROWSER JS RENDER / EXTRACT ───────────────
+        elif path == "/api/blood-browser/render":
+            try:
+                body = self._read_json_body()
+                url = str(body.get("url", "")).strip()
+                if not url.startswith(("http://", "https://")):
+                    url = "https://" + url if url else ""
+                if not url or not _is_ssrf_safe_url(url):
+                    raise ValueError("Invalid or blocked URL (SSRF protection)")
+                if not GLOBAL_BLOOD_BROWSER.is_available():
+                    self._send_json(503, {"success": False, "error": "Blood Browser binary/server not available"})
+                    return
+                raw_outputs = body.get("outputs") or ["markdown", "html", "data"]
+                allowed_outputs = {"html", "markdown", "text", "data"}
+                outputs = tuple(str(o) for o in raw_outputs if str(o) in allowed_outputs) or ("markdown",)
+                script = body.get("script")
+                res = GLOBAL_BLOOD_BROWSER.render_page(
+                    url,
+                    outputs=outputs,
+                    script=str(script) if script else None,
+                    timeout_ms=min(int(body.get("timeout_ms", 10000)), 20000),
+                )
+                if not res:
+                    self._send_json(502, {"success": False, "error": "Blood Browser render failed"})
+                    return
+                self._send_json(200, {"success": True, **res})
+                return
             except ValueError as ve:
                 self._send_json(400, {"success": False, "error": str(ve)})
                 return
