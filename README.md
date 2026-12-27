@@ -1,5 +1,9 @@
 <div align="center">
 
+<img src="assets/strata-cover.jpg" alt="Strata — Open-Source B2B Lead Discovery & Email Intelligence" width="100%" />
+
+<br /><br />
+
 # Strata
 
 ### Open-Source B2B Lead Discovery, Revenue-Gap Auditor & Email Intelligence
