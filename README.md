@@ -10,12 +10,13 @@
 [![API Cost $0](https://img.shields.io/badge/API%20Cost-%240%20%2F%20%E2%82%B90%20Forever-0c9467?style=for-the-badge)](https://github.com/techsavvymohan/Strata)
 [![Open Sources](https://img.shields.io/badge/Syndicate-13%20Open%20Adapters-0ea5a4?style=for-the-badge)](#-the-13-informants-zero-paid-apis)
 [![Markets](https://img.shields.io/badge/Territory-31%20Countries%20%2B%20GLOBAL-6366f1?style=for-the-badge)](#-31-territories--global-reach)
-[![Tests](https://img.shields.io/badge/Verified-47%20Tests%20Passing-10b981?style=for-the-badge&logo=pytest&logoColor=white)](#-testing--verification)
+[![Tests](https://img.shields.io/badge/Verified-60%20Tests%20Passing-10b981?style=for-the-badge&logo=pytest&logoColor=white)](#-testing--verification)
+[![Blood Browser](https://img.shields.io/badge/JS%20Engine-Blood%20Browser%20v0.1.8-ef4444?style=for-the-badge)](#-blood-browser-v018-js-engine)
 [![License: MIT](https://img.shields.io/badge/License-MIT-f59e0b?style=for-the-badge)](#-license)
 
 <br/>
 
-[📜 The Code](#-the-code-why-strata-exists) · [🏗️ 7-Stage Pipeline](#%EF%B8%8F-the-7-stage-pipeline-under-the-hood) · [💰 Money-Finder](#-money-finder-spot-the-leak-pitch-the-fix) · [📧 Email Finder & Validator](#-email-finder--mail-validator) · [🚀 Setup](#-60-second-deployment) · [🔌 API](#-rest-api-dossier)
+[📜 The Code](#-the-code-why-strata-exists) · [🏗️ 7-Stage Pipeline](#%EF%B8%8F-the-7-stage-pipeline-under-the-hood) · [🧬 Blood Browser](#-blood-browser-v018-js-engine) · [💰 Money-Finder](#-money-finder-spot-the-leak-pitch-the-fix) · [📧 Email Finder](#-email-finder--mail-validator) · [🚀 Setup](#-60-second-deployment) · [🔌 API](#-rest-api-dossier)
 
 </div>
 
@@ -31,18 +32,22 @@ Traditional B2B lead platforms lock public registries, map pins, and company web
 1. **Zero Paid APIs (`$0/mo`)** — Every record is pulled live from 13 free open-data sources, official government registries, OpenStreetMap, and direct website audits.
 2. **Never Invent Contacts** — Image filenames (`@359w.webp`), hex bug-report hashes, placeholder emails, bogus regex phone numbers, and dictionary/directory portals are killed at the gate. If a contact doesn't exist, Strata leaves it blank instead of lying.
 3. **Follow the Money Gap** — A raw phone number isn't leverage. Knowing a business has **no website**, **no SSL**, **no booking widget**, **no ad pixels**, or **active hiring** — *with a ready-to-send pitch* — is how deals get closed.
+4. **Reachable Leads Only** — No contact, no seat at the table. Strata strictly filters out rows that lack both a valid email and a phone number — ranking **both email + phone** first, and showing a clean empty state instead of filler rows when none exist.
 
 ---
 
 ## 🎩 What You Get Inside the Cockpit
 
-- 🖥️ **Frosted Ceramic UI (`/` & `/dashboard.html`)** — Light-first glassmorphism + tactile skeuomorphism landing page and structured production workspace (with optional **Midnight Glass** dark mode).
+- 🖥️ **Frosted Ceramic UI (`/` & `/dashboard.html`)** — Light-first glassmorphism + tactile skeuomorphism landing page and structured production workspace (with optional **Midnight Glass** dark mode), custom interlocking folded-ribbon **S** logo, and crisp SVG icons.
 - 🌍 **31 Markets + `GLOBAL` All-Countries Mode** — Hunt locally (`DE / Berlin / Dentist`) or pull worldwide across global hubs and registries (`GLOBAL / forex traders`, `GLOBAL / seo`).
+- 🧬 **Blood Browser v0.1.8 JS Engine** — Lightweight single-binary headless browser (zero Chromium) that renders SPA/JS-heavy websites, extracts live runtime marketing signals, replaces rate-limited `r.jina.ai` reads locally first, and powers **1-click live site screenshot previews** (24h cached).
 - 💰 **Money-Finder Revenue-Gap Engine** — Scores every business `0–100` across real technical & marketing gaps and writes a tailored **Email Subject**, **Pitch Body**, and **1-Click WhatsApp (`wa.me`)** link.
+- 🚫 **Strict Contact-Only Output** — Only leads with a validated **email**, a **phone number**, or **both** make it to the dashboard (`dropped_no_contact` reported honestly in API telemetry).
+- 🛡️ **Honest WAF / Anti-Bot Handling (`Protected`)** — Respects `403`/`429`/`503` and anti-bot challenge walls without retrying or attempting bypasses. Checks passive DNS MX instead and surfaces a calm **`Protected`** badge with a 1-click **Open site** button.
 - 📧 **5-Layer Open-Source Email Finder + Auto-Validator (`#email-finder`)** — Parses pasted LinkedIn URL slugs **locally (never touches LinkedIn)**, crawls company pages, infers domain patterns, checks **DNS MX + SPF + DMARC + Catch-All + optional SMTP `RCPT TO`**, and automatically strips invalid/disposable/dead-MX emails.
-- 🛡️ **Anti-Throttling Armour** — L1 in-memory + L2 SQLite WAL persistent cache (`.cache/api_cache.sqlite`), 5-mirror Overpass failover pool, per-host rate pacing, circuit breakers, and 7-day stale-if-error fallback.
-- 🛰️ **Live Source Health Inspector** — Real-time adapter diagnostics, latency, cache hit counters, and mirror failover telemetry right in the sidebar.
-- 📄 **Executive Exports** — Formula-safe **CSV** (`= + - @` neutralized), **1-Click Copy Emails**, and branded multi-page **ReportLab PDF** reports.
+- ⚡ **Anti-Throttling Armour** — L1 in-memory + L2 SQLite WAL persistent cache (`.cache/api_cache.sqlite`), 5-mirror Overpass failover pool, per-host rate pacing, circuit breakers, and 7-day stale-if-error fallback.
+- 🛰️ **Live Source Health Inspector** — Real-time adapter diagnostics, latency, cache hit counters, mirror failover stats, and Blood Browser telemetry right in the cockpit.
+- 📄 **Executive Exports** — Formula-safe **CSV** (`= + - @` neutralized), **1-Click Copy Emails**, and **Strata**-branded multi-page **ReportLab PDF** reports aligned to landscape letter width (`720pt`).
 
 ---
 
@@ -80,16 +85,20 @@ Traditional B2B lead platforms lock public registries, map pins, and company web
                                 ▼
 ┌─────────────────────────────────────────────────────────────────────────┐
 │ STAGE 5 · TARGETED WEBSITE CRAWLER & GAP AUDITOR                        │
-│ • Crawls homepage + localized contact/impressum/team pages              │
-│ • Uses Obscura stealth HTTP + Agent-Reach + Jina Reader fallback        │
-│ • Detects SSL, mobile viewport, Meta/Google pixels, booking, hiring     │
+│ • Fast static fetch via Obscura HTTP with honest WAF block detection    │
+│ • Respects 403/challenge walls (crawl_status=blocked_by_waf + DNS MX)   │
+│ • Triggers Blood Browser v0.1.8 JS render on SPAs/thin shells/no-hit    │
+│ • Discovers live runtime signals (fbq, gtag, Calendly, Shopify, hiring) │
+│ • Uses local Blood Browser Markdown before falling back to r.jina.ai    │
+│ • No double-fetch on unreachable homepages; clean 5,000-entry cache     │
 └───────────────────────────────┬─────────────────────────────────────────┘
                                 │
                                 ▼
 ┌─────────────────────────────────────────────────────────────────────────┐
-│ STAGE 6 · AUTO-VALIDATION, MONEY-FINDER & QUALITY SCORING               │
+│ STAGE 6 · AUTO-VALIDATION, CONTACT FILTER & MONEY-FINDER SCORING        │
 │ • Concurrently validates discovered emails (Syntax + Disposable + MX    │
 │   + SPF + DMARC) — strips dead-MX or disposable addresses automatically   │
+│ • Drops leads with neither email nor phone (ranks both-contact first)   │
 │ • Computes Opportunity Score, Money Tier, and tailored outreach pitch   │
 └───────────────────────────────┬─────────────────────────────────────────┘
                                 │
@@ -97,9 +106,31 @@ Traditional B2B lead platforms lock public registries, map pins, and company web
 ┌─────────────────────────────────────────────────────────────────────────┐
 │ STAGE 7 · FRESHNESS ROTATION & LIVE COCKPIT                             │
 │ • Filters out recently served signatures for fresh daily batches        │
-│ • Streams sorted leads to table + 1-click Copy, WhatsApp, CSV & PDF     │
+│ • Streams sorted reachable leads to table + Preview, WhatsApp, CSV/PDF  │
 └─────────────────────────────────────────────────────────────────────────┘
 ```
+
+---
+
+## 🧬 Blood Browser v0.1.8 JS Engine
+
+> *"No 270 MB Chromium anchor. Just one lean binary that wakes up when JavaScript actually matters."*
+
+Strata integrates [context-dot-dev/blood-browser](https://github.com/context-dot-dev/blood-browser) via [engine/blood_browser_bridge.py](engine/blood_browser_bridge.py) in two modes:
+
+| Mode | When It Activates | Notes |
+| :--- | :--- | :--- |
+| **Native CLI Mode** | Auto-detects `.tools/blood-browser.exe`, `.tools/blood-browser`, or `blood-browser` in `PATH` | Zero Chromium, capped via `BoundedSemaphore(2)` |
+| **HTTP Server Mode** | When `BLOOD_BROWSER_URL` is set (Linux / WSL / Docker) | Supports optional Bearer auth via `BLOOD_BROWSER_TOKEN` |
+
+### What It Unlocks
+- **SPA / Thin-Shell Hydration**: When static HTML is sparse (`React`, `Next.js`, `Nuxt`, `Vue`) or yields zero contacts, runs a 1-shot JS render to pull `mailto:`, `tel:`, `wa.me`, socials, JSON-LD, and live `/contact` `/about` `/impressum` `/careers` links.
+- **Live Runtime Signal Mapping**: Detects `window.fbq`, `window.gtag`/`dataLayer`, `Shopify`, `Calendly`, `HubSpot`, `Intercom`, `Crisp`, `Tawk_API`, `Hotjar`, and live viewport meta — mapped cleanly to `quality_scorer.py` keys (`has_pixel`, `has_booking`, `has_viewport`) so Strata never pitches false gaps.
+- **Local-First Markdown Reader**: `read_url_jina_markdown()` checks local Blood Browser before hitting external `r.jina.ai`, cutting external rate-limit failures.
+- **1-Click Live Site Preview**: Inside the Lead Details modal, **Preview site** captures a 24h-cached JPEG screenshot (`.cache/bb_shots/`, SSRF-hardened).
+- **Honest Limits**:
+  - Sites that block automated requests / Cloudflare challenges are **never bypassed** — Strata marks them **`Protected`** (`crawl_status: "blocked_by_waf"`) with passive DNS MX metadata and a 1-click **Open site** link.
+  - On native Windows x64, Blood Browser runs sequentially via CLI; persistent HTTP server, worker pool, and MCP require Linux / WSL / Docker.
 
 ---
 
@@ -212,7 +243,13 @@ Startup banner:
 | `GITHUB_TOKEN` | Raises GitHub public API limit from `60/hr` to `5,000/hr` |
 | `COMPANIES_HOUSE_API_KEY` | Optional free UK Companies House JSON API key |
 | `INEGI_DENUE_TOKEN` | Optional custom Mexico INEGI DENUE token |
+| `BLOOD_BROWSER_BIN` | Optional custom path to `blood-browser` / `blood-browser.exe` |
+| `BLOOD_BROWSER_URL` | Optional HTTP server URL for Blood Browser (Linux / WSL / Docker) |
+| `BLOOD_BROWSER_TOKEN` | Optional Bearer token for Blood Browser HTTP server mode |
 | `PORT` / `HOST` | Custom HTTP port (`8080`) and bind host (`""`) |
+
+### Optional: Native Blood Browser Setup
+Download the release binary from [context-dot-dev/blood-browser/releases](https://github.com/context-dot-dev/blood-browser/releases) and place it at `.tools/blood-browser.exe` (Windows x64) or `.tools/blood-browser` (Linux/macOS), or install it on `PATH`. Strata auto-detects it at startup — if absent, Strata falls back cleanly to static crawling + `r.jina.ai`.
 
 ---
 
@@ -222,20 +259,23 @@ Startup banner:
 | :--- | :--- | :--- |
 | `GET` | `/` · `/landing.html` | Serves the Frosted Ceramic landing page |
 | `GET` | `/dashboard.html` | Serves the production workspace (`#email-finder` auto-opens Email Finder) |
-| `POST` | `/api/smart-niche-search` | `{"niche": "Dentist", "city": "Berlin", "country": "DE", "limit": 25, "deep_crawl": true}` (accepts `country` or `country_code`; `limit` `1–600`) |
+| `POST` | `/api/smart-niche-search` | `{"niche": "Dentist", "city": "Berlin", "country": "DE", "limit": 25, "deep_crawl": true}` (strictly returns leads with email, phone, or both; includes `dropped_no_contact`) |
 | `POST` | `/api/find-email` | `{"first_name": "Mohan", "last_name": "Singh Dhakarey", "domain": "gocoupon.io", "linkedin_url": "", "smtp_probe": true}` (or `{"rows": [...]}` up to 50) |
 | `POST` | `/api/validate-email` | `{"email": "name@company.com"}` or `{"emails": [...], "keep_valid_only": true}` (up to 50) |
 | `POST` | `/api/bulk-scrape` | `{"urls": ["https://example.com"], "country_context": "US"}` (up to 25 SSRF-checked URLs) |
 | `POST` | `/api/export-pdf` | `{"title": "Report", "leads": [...], "niche": "...", "city": "...", "country": "..."}` → streams `%PDF-` binary |
+| `GET` | `/api/blood-browser/status` | Live Blood Browser availability, mode (`cli` / `http`), version, renders, cache hits & avg latency |
+| `POST` | `/api/blood-browser/render` | `{"url": "https://example.com", "outputs": ["html", "markdown", "data"]}` (SSRF-hardened) |
+| `POST` | `/api/blood-browser/screenshot` | `{"url": "https://example.com", "quality": 72}` → returns 24h-cached base64 JPEG data URL (SSRF-hardened) |
 | `GET` | `/api/sources/health` | Real-time status, latency, and error diagnostics for all 13 adapters |
-| `GET` | `/api/stats` | Live search counters, delivered leads, cache hits (`mem_hits`, `disk_hits`, `stale_fallbacks`, `mirror_failovers`) |
+| `GET` | `/api/stats` | Live search counters, delivered leads, cache hits (`mem_hits`, `disk_hits`, `stale_fallbacks`, `mirror_failovers`), and `blood_browser` telemetry |
 
 ---
 
 ## 🛡️ Security & Armour
 
 - 🔒 **Strict Static Whitelist (`GET` & `HEAD`)** — Only `/`, `/index.html`, `/landing.html`, and `/dashboard.html` are served. Requests to `.py`, `.git`, `.env`, `.sqlite`, or tests return `404`.
-- 🧱 **SSRF Hardening** — Rejects `localhost`, `127.0.0.1`, `0.0.0.0`, `::1`, private CIDRs (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`), link-local `169.254.0.0/16`, and non-HTTP(S) schemes across `/api/bulk-scrape`, `/api/find-email`, and `/api/validate-email`.
+- 🧱 **SSRF Hardening** — Rejects `localhost`, `127.0.0.1`, `0.0.0.0`, `::1`, private CIDRs (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`), link-local `169.254.0.0/16`, and non-HTTP(S) schemes across `/api/bulk-scrape`, `/api/find-email`, `/api/validate-email`, `/api/blood-browser/render`, and `/api/blood-browser/screenshot`.
 - 🧼 **XSS & CSV Formula Injection Protection** — `escHtml()` / `escAttr()` escape every dynamic DOM cell, and `cleanCsvField()` neutralizes leading `=`, `+`, `-`, `@`, `\t`, `\r`.
 
 ---
@@ -254,7 +294,9 @@ Strata/
 │   ├── orchestrator.py         # 7-stage discovery, auto-validation & scoring pipeline
 │   ├── email_finder.py         # 5-layer Email Finder & Mail Validator (MX/SPF/DMARC/SMTP)
 │   ├── http_client.py          # Pooled HTTP, SQLite WAL cache, pacer & 5-mirror Overpass pool
-│   ├── website_crawler.py      # Obscura, Agent-Reach & Jina Reader site auditor
+│   ├── blood_browser_bridge.py # Dual-mode Blood Browser v0.1.8 JS render & screenshot engine
+│   ├── obscura_bridge.py       # Stealth HTTP fetcher with honest WAF/block status reporting
+│   ├── website_crawler.py      # Obscura, Blood Browser, Agent-Reach & Jina Reader site auditor
 │   ├── quality_scorer.py       # Money-Finder gap scorer & pitch generator
 │   ├── normalization.py        # E.164 phones, RFC emails, junk/portal blocklists
 │   ├── deduplication.py        # Multi-signal fingerprinting & record merging
@@ -262,9 +304,10 @@ Strata/
 │   ├── country_validator.py    # Multi-factor country isolation
 │   ├── query_planner.py        # Query expansion & city rotation
 │   ├── freshness_manager.py    # Non-repeating lead rotation
-│   ├── pdf_exporter.py         # ReportLab executive PDF generator
+│   ├── pdf_exporter.py         # ReportLab executive PDF generator (Strata-branded)
 │   └── source_adapters/        # 13 free open-data source adapters + health manager
-└── tests/                      # 47 automated unit, integration & security tests
+├── .tools/                     # Optional gitignored Blood Browser binary
+└── tests/                      # 60 automated unit, integration & security tests
 ```
 
 ---
@@ -275,8 +318,10 @@ Strata/
 python -m pytest -v
 ```
 
-**47 tests passing** across:
+**60 tests passing** across:
 - `tests/test_adapters.py` — 13-adapter health & zero-paid-API guarantees
+- `tests/test_blood_browser.py` — CLI envelope parsing, SPA detection, SSRF blocking, status & telemetry endpoints
+- `tests/test_crawl_status.py` — WAF `403`/challenge detection, no subpage retry storms, short-HTML false-WAF guard, no homepage double-fetch, runtime signal key mapping
 - `tests/test_email_finder.py` — LinkedIn slug parsing, multi-word surnames, catch-all honesty, `550` filtering, Mail Validator & bulk invalid filtering
 - `tests/test_money_finder.py` — Money-Finder gaps, SQLite cache + stale fallback, Overpass mirror failover, junk email/domain rejection, `GLOBAL` mode
 - `tests/test_normalization.py` — E.164 phone, email, domain & person-name extraction

@@ -366,6 +366,10 @@ class LeadFinderOrchestrator:
                         lead["signals"] = enrichment["signals"]
                     if enrichment.get("tech_stack"):
                         lead["tech_stack"] = enrichment["tech_stack"]
+                    if enrichment.get("crawl_status"):
+                        lead["crawl_status"] = enrichment["crawl_status"]
+                    if enrichment.get("dns_has_mx") is not None:
+                        lead["dns_has_mx"] = enrichment["dns_has_mx"]
 
                     curr_name = lead.get("name", "")
                     if not lead.get("_is_indiv"):
@@ -412,7 +416,7 @@ class LeadFinderOrchestrator:
                     em_val_map[em_str] = res
 
         validated_leads: List[Dict[str, Any]] = []
-        fallback_candidates: List[Dict[str, Any]] = []
+        dropped_no_contact = 0
 
         for lead in unique_leads:
             raw_em = (lead.get("email") or "").strip()
@@ -433,6 +437,11 @@ class LeadFinderOrchestrator:
             has_em = bool(raw_em)
             has_ph = bool(lead.get("phone") and lead["phone"].strip())
 
+            # Strict quality rule: keep ONLY leads with email, phone, or both.
+            if not (has_em or has_ph):
+                dropped_no_contact += 1
+                continue
+
             conf_score, _ = evaluate_country_confidence(lead, c_code)
             q_score, q_tier, q_breakdown = calculate_lead_quality(lead, conf_score)
             money = analyze_money_opportunity(lead)
@@ -447,16 +456,18 @@ class LeadFinderOrchestrator:
             lead["priority_score"] = calculate_lead_priority(lead)
             lead.pop("_is_indiv", None)
 
-            if has_em or has_ph:
-                validated_leads.append(lead)
-            else:
-                fallback_candidates.append(lead)
+            validated_leads.append(lead)
 
-        validated_leads.sort(key=lambda l: l.get("priority_score", 0), reverse=True)
-        fallback_candidates.sort(key=lambda l: l.get("priority_score", 0), reverse=True)
+        # Rank leads with BOTH email and phone first, then by priority score
+        validated_leads.sort(
+            key=lambda l: (
+                1 if (bool((l.get("email") or "").strip()) and bool((l.get("phone") or "").strip())) else 0,
+                l.get("priority_score", 0),
+            ),
+            reverse=True,
+        )
 
-        combined_leads = validated_leads + fallback_candidates
-        final_leads = self.freshness_manager.filter_fresh_leads(combined_leads, limit=limit)
+        final_leads = self.freshness_manager.filter_fresh_leads(validated_leads, limit=limit)
         self.query_planner.record_query_yield(niche, c_code, city, len(final_leads))
 
         duration_sec = round(time.time() - start_time, 2)
@@ -489,4 +500,5 @@ class LeadFinderOrchestrator:
             "phone_count": sum(1 for l in final_leads if l.get("phone")),
             "active_sources": [ad.source_id for ad in adapters],
             "total_candidates_discovered": len(candidate_pool),
+            "dropped_no_contact": dropped_no_contact,
         }

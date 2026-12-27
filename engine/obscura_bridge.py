@@ -14,7 +14,7 @@ import random
 import shutil
 import subprocess
 import urllib.parse
-from typing import Optional, Dict, Any, List
+from typing import Optional, Dict, Any, List, Tuple
 
 import requests
 from requests.adapters import HTTPAdapter
@@ -114,8 +114,8 @@ class ObscuraStealthEngine:
 
     def is_blocked(self, text: str) -> bool:
         """Recognize Cloudflare, DataDome, and anti-bot challenge walls."""
-        if not text or len(text) < 100:
-            return True
+        if not text:
+            return False
         sample = text[:4096].lower()
         return any(p in sample for p in ANTIBOT_PATTERNS)
 
@@ -129,14 +129,15 @@ class ObscuraStealthEngine:
         except Exception:
             return ""
 
-    def fetch_stealth(self, url: str, timeout: float = 4.0) -> str:
+    def fetch_stealth_with_status(self, url: str, timeout: float = 4.0) -> Tuple[str, str]:
         """
-        Fetches webpage text using Obscura stealth protocol:
-        1. If Obscura binary exists: invoke obscura --stealth fetch <url> --dump text
-        2. Else: fetch with Obscura Client Hints & TLS header emulation session
+        Fetches webpage text using Obscura stealth protocol and reports honest status:
+        - "ok": HTML fetched cleanly
+        - "blocked_by_waf": site returned 403/429/503 or an anti-bot challenge page
+        - "unreachable": empty response, non-200 error, or network timeout
         """
         if not url or not url.startswith("http"):
-            return ""
+            return "", "unreachable"
 
         # 1. Native Obscura binary execution if built
         if self._obscura_bin:
@@ -147,8 +148,12 @@ class ObscuraStealthEngine:
                     text=True,
                     timeout=timeout + 2,
                 )
-                if proc.returncode == 0 and proc.stdout and not self.is_blocked(proc.stdout):
-                    return proc.stdout
+                if proc.returncode == 0 and proc.stdout:
+                    if self.is_blocked(proc.stdout):
+                        return "", "blocked_by_waf"
+                    if len(proc.stdout.strip()) >= 100:
+                        return proc.stdout, "ok"
+                    return "", "unreachable"
             except Exception:
                 pass
 
@@ -156,12 +161,25 @@ class ObscuraStealthEngine:
         headers = self.get_stealth_headers()
         try:
             r = self._session.get(url, headers=headers, timeout=timeout, verify=False, allow_redirects=True)
-            if r.status_code == 200 and r.text and not self.is_blocked(r.text):
-                return r.text
+            if r.status_code in (403, 429, 503):
+                return "", "blocked_by_waf"
+            if r.status_code == 200 and r.text:
+                if self.is_blocked(r.text):
+                    return "", "blocked_by_waf"
+                if len(r.text.strip()) >= 100:
+                    return r.text, "ok"
+                return "", "unreachable"
         except Exception:
             pass
 
-        return ""
+        return "", "unreachable"
+
+    def fetch_stealth(self, url: str, timeout: float = 4.0) -> str:
+        """
+        Fetches webpage text using Obscura stealth protocol (returns "" if blocked/unreachable).
+        """
+        html, _ = self.fetch_stealth_with_status(url, timeout=timeout)
+        return html
 
 
 # Global singleton instance

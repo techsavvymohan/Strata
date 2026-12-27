@@ -1873,7 +1873,7 @@
         <tr>
           <td class="mono" style="color:var(--ink-dim);font-size:0.74rem;">${startIdx + idx + 1}</td>
           <td>
-            <div class="lead-name">${escHtml(name)}</div>
+            <div class="lead-name">${escHtml(name)}${l.crawl_status === 'blocked_by_waf' ? ' <span class="tag-mini" style="background:rgba(217,119,6,0.12);color:#b45309;border-color:rgba(217,119,6,0.28);vertical-align:middle;" title="Site blocks automated access — open in your browser to verify">Protected</span>' : ''}</div>
             <div class="lead-gap" title="${escHtml(topGap)}">${escHtml(topGap)}</div>
           </td>
           <td style="white-space:nowrap;">
@@ -1950,8 +1950,12 @@
       if (!data.success && data.success !== undefined) throw new Error(data.error || 'Search failed');
 
       heroProgressFill.style.width = '100%';
-      const validLeads = data.leads || [];
-      heroProgressText.textContent = `Complete! ${validLeads.length} leads loaded.`;
+      const validLeads = (data.leads || []).filter(l =>
+        Boolean((l.email || '').trim()) || Boolean((l.phone || '').trim())
+      );
+      heroProgressText.textContent = validLeads.length
+        ? `Complete! ${validLeads.length} reachable leads loaded.`
+        : 'No leads with verified email or phone found.';
       heroProgressCount.textContent = `${validLeads.length} leads`;
 
       allLeads = validLeads;
@@ -2007,6 +2011,14 @@
         </div>
         <span class="tier-badge ${tierClass(l.money_tier || 'Good Fit')}">${escHtml(l.money_tier || 'Good Fit')} · <span class="mono">${l.opportunity_score || 0}/100</span></span>
       </div>
+
+      ${l.crawl_status === 'blocked_by_waf' ? `
+        <div style="margin-bottom:12px;padding:10px 13px;border-radius:14px;background:rgba(245,158,11,0.10);border:1px solid rgba(217,119,6,0.26);display:flex;justify-content:space-between;align-items:center;gap:10px;">
+          <div style="font-size:0.79rem;color:#92400e;line-height:1.4;">
+            <strong>Protected site</strong> — blocks automated requests. ${l.dns_has_mx === true ? 'Domain DNS MX is active (ready for manual check or Email Finder).' : l.dns_has_mx === false ? 'No DNS MX detected on domain.' : 'Open in your browser to inspect directly.'}
+          </div>
+          ${website ? `<a class="btn btn-secondary" href="${escHtml(website)}" target="_blank" rel="noopener noreferrer" style="padding:4px 10px;font-size:0.74rem;white-space:nowrap;">Open site</a>` : ''}
+        </div>` : ''}
 
       ${gaps.length ? `
         <div style="margin-bottom:12px;padding:11px 13px;border-radius:14px;background:var(--coral-bg);border:1px solid rgba(225,75,90,0.22);">

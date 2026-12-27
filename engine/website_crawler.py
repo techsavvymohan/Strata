@@ -132,8 +132,8 @@ ANTIBOT_MARKERS = [
 
 def _is_blocked(text: str) -> bool:
     """Detect if page content is an anti-bot challenge or block page."""
-    if not text or len(text) < 100:
-        return True
+    if not text:
+        return False
     sample = text[:3000].lower()
     return any(m in sample for m in ANTIBOT_MARKERS)
 
@@ -149,17 +149,18 @@ def decode_cloudflare_email(cf_hex: str) -> str:
         return ""
 
 
-def _get_html(url: str, timeout: float = 4.0) -> str:
+def _get_html(url: str, timeout: float = 4.0, skip_obscura: bool = False) -> str:
     """
     Fetch URL using Obscura Stealth Engine and Agent-Reach / Jina Reader fallback.
     """
     if not url or not url.startswith("http"):
         return ""
 
-    # 1. Try Obscura stealth request first
-    obscura_html = GLOBAL_OBSCURA.fetch_stealth(url, timeout=timeout)
-    if obscura_html and not _is_blocked(obscura_html):
-        return obscura_html
+    # 1. Try Obscura stealth request first (unless caller already attempted it)
+    if not skip_obscura:
+        obscura_html = GLOBAL_OBSCURA.fetch_stealth(url, timeout=timeout)
+        if obscura_html and len(obscura_html.strip()) >= 100 and not _is_blocked(obscura_html):
+            return obscura_html
 
     # 2. Agent-Reach WebChannel Jina Reader fallback
     if HAS_AGENT_REACH and WebChannel:
@@ -494,7 +495,10 @@ class TargetedWebsiteCrawler:
 
         # Skip social media and large aggregator domains
         if any(skip in domain for skip in SKIP_DOMAINS):
-            return {"emails": [], "phones": [], "names": [], "addresses": [], "company_name": "", "address": ""}
+            return {
+                "emails": [], "phones": [], "names": [], "addresses": [],
+                "company_name": "", "address": "", "crawl_status": "skipped_domain", "dns_has_mx": False,
+            }
 
         cfg = get_country_config(country_code)
         # Use the full URL (including subpath) for initial fetch to properly crawl directory pages
@@ -517,11 +521,46 @@ class TargetedWebsiteCrawler:
         found_address = ""
         socials = {"instagram": "", "facebook": "", "linkedin": ""}
 
-        # ── Step 1: Fast static fetch (Obscura) ───────────────────────────────────────────
-        homepage_html = _get_html(clean_url, timeout=3.5)
-        money_info = extract_money_signals(homepage_html, clean_url)
+        # ── Step 1: Fast static fetch (Obscura) with honest block detection ──────────────
+        homepage_html, crawl_status = GLOBAL_OBSCURA.fetch_stealth_with_status(clean_url, timeout=3.5)
+        dns_has_mx: Optional[bool] = None
         rendered_by_bb = False
         bb_contact_links: List[str] = []
+
+        if crawl_status == "blocked_by_waf":
+            # Respect WAF/challenge blocks cleanly: do not retry the blocked host across subpages
+            # or headless renders. Check public DNS MX instead so the lead keeps honest metadata.
+            dns_has_mx = verify_email_dns_mx(f"info@{domain}")
+            money_info = extract_money_signals("", clean_url)
+            money_info["signals"]["blocked_by_waf"] = True
+            result = {
+                "emails": [],
+                "phones": [],
+                "names": [],
+                "addresses": [],
+                "company_name": "",
+                "address": "",
+                "domain": domain,
+                "crawled_pages": 1,
+                "socials": socials,
+                "signals": money_info["signals"],
+                "tech_stack": money_info["tech_stack"],
+                "rendered_by_blood_browser": False,
+                "crawl_status": "blocked_by_waf",
+                "dns_has_mx": dns_has_mx,
+            }
+            if len(self._domain_cache) > 5000:
+                self._domain_cache.clear()
+            self._domain_cache[cache_key] = result
+            return result
+
+        if not homepage_html:
+            # Fallback through Agent-Reach / Jina only (do not double-hit Obscura)
+            homepage_html = _get_html(clean_url, timeout=3.5, skip_obscura=True)
+            if homepage_html:
+                crawl_status = "ok"
+
+        money_info = extract_money_signals(homepage_html, clean_url)
         if homepage_html:
             hc = extract_contacts_from_html_and_text(homepage_html, country_code)
             all_emails.extend(hc["emails"])
@@ -560,16 +599,19 @@ class TargetedWebsiteCrawler:
                 money_info["tech_stack"] = tech
                 if rt.get("fb_pixel"):
                     sig["has_meta_pixel"] = True
+                    sig["has_pixel"] = True
                     if "Meta Pixel" not in tech:
                         tech.append("Meta Pixel")
                 if rt.get("google_tag"):
                     sig["has_google_tag"] = True
+                    sig["has_pixel"] = True
                     if "Google Analytics / Tag" not in tech:
                         tech.append("Google Analytics / Tag")
                 if rt.get("shopify") and "Shopify" not in tech:
                     tech.append("Shopify")
                 if rt.get("calendly"):
                     sig["has_online_booking"] = True
+                    sig["has_booking"] = True
                     if "Calendly" not in tech:
                         tech.append("Calendly")
                 if rt.get("hubspot") and "HubSpot" not in tech:
@@ -580,6 +622,7 @@ class TargetedWebsiteCrawler:
                     tech.append("Hotjar")
                 if rt.get("has_viewport") is True:
                     sig["has_mobile_viewport"] = True
+                    sig["has_viewport"] = True
                 if bb_data.get("hiring_links"):
                     sig["is_hiring"] = True
 
@@ -698,12 +741,12 @@ class TargetedWebsiteCrawler:
             "signals": money_info["signals"],
             "tech_stack": money_info["tech_stack"],
             "rendered_by_blood_browser": rendered_by_bb,
+            "crawl_status": "ok" if (homepage_html or rendered_by_bb or all_emails or all_phones) else crawl_status,
+            "dns_has_mx": dns_has_mx,
         }
 
         if len(self._domain_cache) > 5000:
             self._domain_cache.clear()
-        # Store by both domain and full URL
-        self._domain_cache[domain] = result
         self._domain_cache[cache_key] = result
         return result
 

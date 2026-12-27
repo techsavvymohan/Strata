@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-LeadFinder AI — Enterprise Executive PDF Export Engine.
+Strata — Enterprise Executive PDF Export Engine.
 Generates publication-quality, branded PDF reports from verified lead datasets.
 """
 
@@ -57,7 +57,7 @@ if REPORTLAB_AVAILABLE:
             self.line(36, 30, letter[1] - 36 if self._pagesize == landscape(letter) else letter[0] - 36, 30)
 
             # Left: Branding
-            self.drawString(36, 18, "LeadFinder AI — Enterprise Lead Intelligence & Verified Directory")
+            self.drawString(36, 18, "Strata — Lead Intelligence & Verified Directory")
             # Right: Page numbering
             page_str = f"Page {self._pageNumber} of {page_count}"
             page_w = letter[1] if self._pagesize == landscape(letter) else letter[0]
@@ -188,7 +188,7 @@ def generate_leads_pdf(
     # ── HEADER SECTION ────────────────────────────────────────────────────────
     story.append(Paragraph(html.escape(title or "Executive Verified Leads Report"), title_style))
     gen_time_str = time.strftime("%B %d, %Y - %H:%M:%S UTC", time.gmtime())
-    story.append(Paragraph(f"Generated via LeadFinder AI Real-Time Discovery Pipeline &bull; {gen_time_str}", subtitle_style))
+    story.append(Paragraph(f"Generated via Strata Real-Time Discovery Pipeline &bull; {gen_time_str}", subtitle_style))
     story.append(Spacer(1, 10))
 
     # ── METADATA & KPI CARDS ──────────────────────────────────────────────────
@@ -229,7 +229,7 @@ def generate_leads_pdf(
         ]
     ]
 
-    meta_table = Table(meta_table_data, colWidths=[80, 150, 100, 110, 80, 90])
+    meta_table = Table(meta_table_data, colWidths=[85, 195, 110, 120, 90, 120])
     meta_table.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#F8FAFC")),
         ("BOX", (0, 0), (-1, -1), 0.5, colors.HexColor("#E2E8F0")),
@@ -293,7 +293,7 @@ def generate_leads_pdf(
         ]
         table_data.append(row)
 
-    col_widths = [24, 150, 52, 135, 95, 100, 115, 65]
+    col_widths = [24, 146, 52, 130, 93, 98, 112, 65]
     leads_table = Table(table_data, colWidths=col_widths, repeatRows=1)
 
     table_style = TableStyle([
