@@ -1,8 +1,9 @@
 # -*- coding: utf-8 -*-
 """
-GitHub Tech & Developer Channel Adapter for LeadFinder AI.
-Extracts verified software engineers, founders, and tech professionals directly from
-GitHub public user search and recent public commit events (concurrent & pooled).
+GitHub Tech & Developer Channel Adapter for Strata.
+Extracts verified software engineers, founders, orgs, and tech professionals directly from
+GitHub public user search (multi-query + multi-page) and recent public commit events.
+Setting GITHUB_TOKEN raises rate limits from 60/hr to 5,000/hr immediately.
 """
 
 import os
@@ -13,7 +14,7 @@ import concurrent.futures
 from typing import List
 from .base import SourceAdapter, CandidateBusiness, SourceCapabilities
 from ..country_intelligence import get_country_config
-from ..normalization import normalize_email
+from ..normalization import normalize_email, normalize_domain
 from ..http_client import get_json
 
 _TECH_TRIGGERS = (
@@ -21,7 +22,10 @@ _TECH_TRIGGERS = (
     "cto", "web", "cloud", "saas", "app", "forex", "trader", "trading", "crypto",
     "quant", "fintech", "blockchain", "defi", "bot", "shopify", "wordpress",
     "designer", "marketer", "seo", "agency", "consultant", "startup", "ecommerce",
+    "e-commerce", "marketplace", "dropshipping", "retail", "store", "digital",
 )
+
+_ORG_HINTS = ("ecommerce", "e-commerce", "saas", "agency", "seo", "fintech", "startup", "crypto", "forex", "software", "cloud", "ai")
 
 
 class TechChannelAdapter(SourceAdapter):
@@ -54,29 +58,67 @@ class TechChannelAdapter(SourceAdapter):
         if not any(t in q_low for t in _TECH_TRIGGERS):
             return []
 
+        q_clean = query.strip()
         c_code = (country_code or "US").upper()
         cfg = get_country_config(c_code)
         is_global = (c_code == "GLOBAL" and not (city or "").strip())
-        target_city = "" if is_global else (city.strip() if city else random.choice(cfg.get("cities", ["Berlin", "London", "San Francisco"])))
+        cfg_cities = cfg.get("cities", ["Berlin", "London", "San Francisco"])
+        target_city = "" if is_global else (city.strip() if city else random.choice(cfg_cities))
         country_name = cfg.get("name", c_code)
 
-        search_q = query.strip() if is_global else f"location:{target_city} {query.strip()}"
-        url = f"https://api.github.com/search/users?q={urllib.parse.quote(search_q)}&per_page={min(limit, 25)}"
+        # Build multi-query list (country-wide + rotated cities + org query for digital business niches)
+        search_queries: List[str] = []
+        if is_global:
+            search_queries.append(q_clean)
+            if " " in q_clean:
+                alt_q = " ".join(w[:-1] if len(w) > 4 and w.endswith("s") else w for w in q_clean.split())
+                if alt_q != q_clean:
+                    search_queries.append(alt_q)
+            if any(h in q_low for h in _ORG_HINTS):
+                search_queries.append(f"{q_clean} type:org")
+        elif (city or "").strip():
+            search_queries.append(f"location:{target_city} {q_clean}")
+            if any(h in q_low for h in _ORG_HINTS):
+                search_queries.append(f"location:{target_city} {q_clean} type:org")
+        else:
+            search_queries.append(f"location:{country_name} {q_clean}")
+            if any(h in q_low for h in _ORG_HINTS):
+                search_queries.append(f"location:{country_name} {q_clean} type:org")
+            for extra_city in cfg_cities[:2]:
+                search_queries.append(f"location:{extra_city} {q_clean}")
+
         headers = {"Accept": "application/vnd.github.v3+json"}
         if self.github_token:
             headers["Authorization"] = f"token {self.github_token}"
 
+        per_page = min(max(limit, 15), 30)
+        max_pages = 2 if (self.github_token and limit >= 25) else 1
+        max_queries = 4 if self.github_token else 2
+        max_users = min(limit, 30) if self.github_token else min(limit, 10)
+
         try:
-            data = get_json(url, headers=headers, timeout=(1.0, 2.8), cache_ttl=180.0, host_cooldown=120.0)
-            users = data.get("items", []) if isinstance(data, dict) else []
-            if not users and is_global and " " in search_q:
-                # Singularize trailing 's' on multi-word query (e.g. "forex traders" -> "forex trader")
-                alt_q = " ".join(w[:-1] if len(w) > 4 and w.endswith("s") else w for w in search_q.split())
-                if alt_q != search_q:
-                    alt_url = f"https://api.github.com/search/users?q={urllib.parse.quote(alt_q)}&per_page={min(limit, 25)}"
-                    alt_data = get_json(alt_url, headers=headers, timeout=(1.0, 2.8), cache_ttl=180.0, host_cooldown=120.0)
-                    users = alt_data.get("items", []) if isinstance(alt_data, dict) else []
-            max_users = min(limit, 20) if self.github_token else min(limit, 6)
+            users: List[dict] = []
+            seen_logins = set()
+            for sq in search_queries[:max_queries]:
+                for page in range(1, max_pages + 1):
+                    url = (
+                        f"https://api.github.com/search/users"
+                        f"?q={urllib.parse.quote(sq)}&per_page={per_page}&page={page}"
+                    )
+                    data = get_json(url, headers=headers, timeout=(1.0, 2.8), cache_ttl=180.0, host_cooldown=120.0)
+                    items = data.get("items", []) if isinstance(data, dict) else []
+                    if not items:
+                        break
+                    for it in items:
+                        login = it.get("login")
+                        if login and login not in seen_logins:
+                            seen_logins.add(login)
+                            users.append(it)
+                    if len(users) >= max_users + 5:
+                        break
+                if len(users) >= max_users + 5:
+                    break
+
             target_users = users[:max_users]
 
             def _fetch_user_lead(u: dict):
@@ -101,14 +143,21 @@ class TechChannelAdapter(SourceAdapter):
                                 break
 
                 norm_email = normalize_email(raw_email)
-                blog = ud.get("blog") or ""
+                raw_blog = (ud.get("blog") or "").strip()
+                if raw_blog and not raw_blog.startswith(("http://", "https://")):
+                    blog = "https://" + raw_blog
+                else:
+                    blog = raw_blog
+                blog_dom = normalize_domain(blog) if blog else ""
+                if blog_dom and "github.com" in blog_dom:
+                    blog_dom = ""
                 name = (ud.get("name") or username).strip()
                 loc_str = (ud.get("location") or target_city or "").strip()
                 addr_str = f"{loc_str}, {country_name}" if (loc_str and c_code != "GLOBAL") else (loc_str or country_name)
                 return CandidateBusiness(
                     name=name,
                     website=blog or ud.get("html_url", ""),
-                    domain="",
+                    domain=blog_dom or "",
                     phone="",
                     email=norm_email,
                     address=addr_str,
@@ -121,7 +170,8 @@ class TechChannelAdapter(SourceAdapter):
                 )
 
             if target_users:
-                with concurrent.futures.ThreadPoolExecutor(max_workers=min(len(target_users), 6)) as gh_exec:
+                gh_workers = min(len(target_users), 10 if self.github_token else 6)
+                with concurrent.futures.ThreadPoolExecutor(max_workers=gh_workers) as gh_exec:
                     fetched = list(gh_exec.map(_fetch_user_lead, target_users))
                 for u, cand in zip(target_users, fetched):
                     if cand:

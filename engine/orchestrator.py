@@ -184,7 +184,7 @@ class LeadFinderOrchestrator:
         adapters = GLOBAL_HEALTH_MANAGER.get_available_adapters_for_country(c_code)
         candidate_pool: List[CandidateBusiness] = []
 
-        stage2_budget = 28.0 if limit >= 500 else (18.0 if limit >= 200 else (9.0 if limit >= 100 else (8.0 if c_code == "GLOBAL" else 5.0)))
+        stage2_budget = 28.0 if limit >= 500 else (18.0 if limit >= 200 else (10.0 if limit >= 100 else 8.5))
         queries_to_run = query_variants[:8] if limit >= 500 else (query_variants[:4] if limit >= 200 else query_variants[:2])
         cities_to_run = target_cities[:12] if target_cities else [city]
         per_adapter_limit = min(100, max(30, limit // 2))
@@ -268,26 +268,36 @@ class LeadFinderOrchestrator:
 
         unique_leads = dedup_pool.get_leads()
 
-        # ── STAGE 4.5: MULTI-WAVE BACKFILL FOR BULK QUOTAS (>=50) ────────────
-        if limit >= 50 and len(unique_leads) < limit:
+        # ── STAGE 4.5: REACHABLE-LEAD BACKFILL (runs for ANY limit when short) ──
+        def _reachable_count(leads_list: List[Dict[str, Any]]) -> int:
+            return sum(
+                1 for l in leads_list
+                if (l.get("email") or "").strip() or (l.get("phone") or "").strip()
+            )
+
+        if _reachable_count(unique_leads) < limit:
             wave = 1
             wave_start = time.time()
             max_waves = 3 if limit >= 200 else 2
-            max_wave_time = 20.0 if limit >= 500 else (12.0 if limit >= 200 else 4.5)
+            max_wave_time = 20.0 if limit >= 500 else (12.0 if limit >= 100 else 8.0)
             all_cities = cfg.get("cities", [city or country_name])
-            while len(unique_leads) < limit and wave <= max_waves and (time.time() - wave_start) < max_wave_time:
+            while _reachable_count(unique_leads) < limit and wave <= max_waves and (time.time() - wave_start) < max_wave_time:
                 remaining = [q for q in query_variants if q not in queries_to_run] or query_variants
                 wave_queries = remaining[:8]
                 queries_to_run.extend(wave_queries)
+                # Fan out across rotated cities so a single city shortfall can still fulfill the quota
+                wave_cities = [city] if (city and wave == 1) else [
+                    all_cities[(idx + wave * 2) % len(all_cities)] for idx in range(max(len(wave_queries), 1))
+                ]
                 backfill_tasks = [
-                    (ad, q_var, all_cities[(idx + wave * 3) % len(all_cities)], c_code)
+                    (ad, q_var, wave_cities[idx % len(wave_cities)], c_code)
                     for ad in adapters
                     for idx, q_var in enumerate(wave_queries)
                 ]
                 bf_exec = concurrent.futures.ThreadPoolExecutor(max_workers=min(len(backfill_tasks) + 1, 16))
                 try:
                     bf_futures = [bf_exec.submit(run_single_task, item) for item in backfill_tasks]
-                    for f in concurrent.futures.as_completed(bf_futures, timeout=min(max_wave_time, 3.8)):
+                    for f in concurrent.futures.as_completed(bf_futures, timeout=min(max_wave_time, 4.5)):
                         try:
                             res = f.result(timeout=0.05)
                             if res:
@@ -295,7 +305,7 @@ class LeadFinderOrchestrator:
                                     ld = _build_lead_dict(cand, c_code, country_name, niche)
                                     if ld and is_country_match(ld, c_code, threshold=0.20):
                                         dedup_pool.add_or_merge(ld)
-                                if dedup_pool.count() >= limit:
+                                if _reachable_count(dedup_pool.get_leads()) >= limit:
                                     break
                         except Exception:
                             pass
@@ -389,12 +399,13 @@ class LeadFinderOrchestrator:
                     pass
                 return lead
 
-            enrich_limit = min(len(leads_to_enrich), max(limit, 12), 25)
-            crawl_exec = concurrent.futures.ThreadPoolExecutor(max_workers=min(enrich_limit, 12))
+            enrich_limit = min(len(leads_to_enrich), max(int(limit * 2), 30), 60)
+            enrich_timeout = 10.0 if limit <= 25 else 14.0
+            crawl_exec = concurrent.futures.ThreadPoolExecutor(max_workers=min(enrich_limit, 14))
             try:
                 futures = [crawl_exec.submit(enrich_single_lead, l) for l in leads_to_enrich[:enrich_limit]]
-                deadline = time.time() + 6.0
-                for fut in concurrent.futures.as_completed(futures, timeout=6.0):
+                deadline = time.time() + enrich_timeout
+                for fut in concurrent.futures.as_completed(futures, timeout=enrich_timeout):
                     try:
                         fut.result(timeout=0.05)
                     except Exception:

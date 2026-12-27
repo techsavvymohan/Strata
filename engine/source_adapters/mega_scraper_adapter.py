@@ -182,6 +182,98 @@ def _discover_bing(country_code: str, city: str, query: str, limit: int) -> List
     return results
 
 
+def _decode_ddg_href(href: str) -> str:
+    """Extract target URL from DuckDuckGo HTML/Lite redirect links (/l/?uddg=...)."""
+    if not href:
+        return ""
+    if "uddg=" in href:
+        try:
+            parsed = urllib.parse.urlparse(href if href.startswith("http") else f"https:{href}")
+            qs = urllib.parse.parse_qs(parsed.query)
+            if qs.get("uddg"):
+                return qs["uddg"][0]
+        except Exception:
+            pass
+    return href
+
+
+def _discover_duckduckgo(country_code: str, city: str, query: str, limit: int) -> List[dict]:
+    """Zero-API-key DuckDuckGo Lite / HTML fallback for online & digital niches alongside Bing."""
+    cc_upper = (country_code or "US").upper()
+    is_global = cc_upper in ("GLOBAL", "ALL", "")
+    cfg = get_country_config(cc_upper)
+    country_name = "Worldwide" if is_global else cfg.get("name", cc_upper)
+    target_city = (city or "").strip()
+    q_loc = target_city if target_city else ("" if is_global else country_name)
+    search_queries = [
+        f'{query} {q_loc} company contact email'.strip(),
+        f'{query} {q_loc} agency store official website'.strip(),
+    ]
+    _BLOG_NOISE = ("how to ", "beginner's guide", "beginners guide", "what is ", "definition", "tutorial", "top 10 ", "best ")
+    q_tokens = [w.lower() for w in (query or "").split() if len(w) >= 3]
+    results: List[dict] = []
+    seen_doms = set()
+
+    for sq in search_queries:
+        url = f"https://html.duckduckgo.com/html/?q={urllib.parse.quote(sq)}"
+        html = get_text(
+            url,
+            headers={
+                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36",
+                "Accept-Language": "en-US,en;q=0.9",
+            },
+            timeout=(1.5, 3.5),
+            host_cooldown=30.0,
+        )
+        if not html:
+            continue
+        soup = BeautifulSoup(html, "lxml")
+        for res_div in soup.find_all("div", class_=re.compile(r"\bresult\b"))[: min(limit, 25)]:
+            a = res_div.find("a", class_=re.compile(r"result__a"))
+            if not a:
+                continue
+            raw_title = a.get_text(strip=True)
+            title_low = raw_title.lower()
+            if any(bn in title_low for bn in _BLOG_NOISE):
+                continue
+            name = clean_company_name(raw_title.split(" - ")[0].split(" | ")[0].split(" – ")[0].strip())
+            if not name or len(name) < 3:
+                continue
+            actual_href = _decode_ddg_href(str(a.get("href") or ""))
+            if not actual_href.startswith("http"):
+                continue
+            domain = normalize_domain(actual_href)
+            if not domain or not is_valid_lead_domain(domain) or domain in seen_doms:
+                continue
+            if any(domain == j or domain.endswith("." + j) or (j in domain and "." not in j) for j in _JUNK_SITE_PATTERNS):
+                continue
+            snip_tag = res_div.find(class_=re.compile(r"result__snippet"))
+            snippet_text = snip_tag.get_text(separator=" ", strip=True) if snip_tag else ""
+            if q_tokens:
+                haystack = f"{title_low} {domain} {snippet_text.lower()}"
+                if not any(tok in haystack for tok in q_tokens):
+                    continue
+            seen_doms.add(domain)
+            phones = PHONE_RE.findall(snippet_text)
+            emails = EMAIL_RE.findall(snippet_text)
+            if emails:
+                emails.sort(key=lambda e: 2 if "@gmail.com" in e.lower() else 0, reverse=True)
+            results.append({
+                "name": name,
+                "website": actual_href,
+                "domain": domain,
+                "phone": phones[0] if phones else "",
+                "email": emails[0] if emails else "",
+                "address": f"{target_city}, {country_name}" if target_city else country_name,
+                "city": target_city,
+                "registration_id": "",
+                "source": "duckduckgo",
+            })
+            if len(results) >= limit:
+                return results
+    return results
+
+
 def _discover_cylex(country_code: str, city: str, query: str, limit: int) -> List[dict]:
     cfg = get_country_config(country_code)
     country_name = cfg.get("name", country_code)
@@ -261,25 +353,61 @@ def _discover_national_directory(country_code: str, city: str, query: str, limit
     ]
 
 
-def _discover_overpass_bulk(country_code: str, limit: int) -> List[dict]:
+def _discover_overpass_bulk(country_code: str, query: str, limit: int) -> List[dict]:
     cc = "GB" if country_code.upper() == "UK" else country_code.upper()
     if cc == "GLOBAL":
+        return []
+    q_low = (query or "").strip().lower()
+    if not q_low or q_low in ("all", "business", "people & business professionals"):
         return []
     cfg = get_country_config(country_code)
     country_name = cfg.get("name", country_code)
     n = min(limit, 35)
+
+    # Match Overpass tags strictly to the requested niche instead of dumping random clinics/lawyers
+    _MED = ("doctor", "dentist", "dental", "clinic", "hospital", "medical", "arzt", "zahnarzt", "klinik", "clinica", "medecin", "médecin", "health")
+    _PROF = ("lawyer", "attorney", "solicitor", "law firm", "legal", "accountant", "accounting", "cpa", "tax", "architect", "anwalt", "rechtsanwalt", "steuerberater", "avocat", "abogado")
+    _FOOD = ("restaurant", "cafe", "coffee", "bakery", "pizza", "restaurante", "bistro", "bar")
+    _AUTO = ("mechanic", "auto", "car repair", "garage", "dealer", "autohaus")
+    _BEAUTY = ("salon", "barber", "hair", "spa", "beauty", "gym", "fitness")
+
+    if any(k in q_low for k in _MED):
+        tag_filter = 'node["amenity"~"doctors|dentist|clinic"]["phone"](area.c);'
+        bucket = "med"
+    elif any(k in q_low for k in _PROF):
+        tag_filter = 'node["office"~"lawyer|accountant|architect"]["phone"](area.c);'
+        bucket = "prof"
+    elif any(k in q_low for k in _FOOD):
+        tag_filter = 'node["amenity"~"restaurant|cafe|bakery|fast_food"]["phone"](area.c);'
+        bucket = "food"
+    elif any(k in q_low for k in _AUTO):
+        tag_filter = 'node["shop"~"car|car_repair"]["phone"](area.c);'
+        bucket = "auto"
+    elif any(k in q_low for k in _BEAUTY):
+        tag_filter = 'node["shop"~"hairdresser|beauty"]["phone"](area.c);node["leisure"~"fitness_centre|sports_centre"]["phone"](area.c);'
+        bucket = "beauty"
+    else:
+        tokens = [re.escape(t) for t in re.findall(r"[a-z0-9]{3,}", q_low) if t not in ("the", "and", "for", "company", "services", "service", "agency", "india", "usa")]
+        if not tokens:
+            return []
+        rx = "|".join(tokens[:3])
+        tag_filter = (
+            f'node["name"~"{rx}",i]["phone"](area.c);'
+            f'node["office"~"{rx}",i]["phone"](area.c);'
+            f'node["shop"~"{rx}",i]["phone"](area.c);'
+        )
+        bucket = rx
+
     op_query = (
         f'[out:json][timeout:4];'
         f'area["ISO3166-1"="{cc}"]->.c;'
-        f'('
-        f'node["amenity"~"doctors|dentist|clinic"]["phone"](area.c);'
-        f'node["office"~"lawyer|accountant|company|architect"]["phone"](area.c);'
-        f');'
+        f'({tag_filter});'
         f'out center {n};'
     )
+    cache_id = hashlib.md5(f"{cc}:{bucket}:{n}".encode("utf-8")).hexdigest()[:12]
     data = overpass_query(
         op_query,
-        cache_key=f"op_bulk:{cc}:{n}",
+        cache_key=f"op_bulk:{cc}:{cache_id}",
         cache_ttl=86400.0,
         timeout=(1.5, 4.0),
     )
@@ -399,8 +527,9 @@ class MegaScraperAdapter(SourceAdapter):
 
         tasks = {
             "bing": lambda: _discover_bing(c_code, city, query, per_src),
+            "duckduckgo": lambda: _discover_duckduckgo(c_code, city, query, per_src),
             "national_directory": lambda: _discover_national_directory(c_code, city, query, per_src),
-            "overpass_bulk": lambda: _discover_overpass_bulk(c_code, per_src),
+            "overpass_bulk": lambda: _discover_overpass_bulk(c_code, query, per_src),
             "geo_fallback": lambda: _discover_geo_fallback(c_code, city, query, per_src),
             "cylex": lambda: _discover_cylex(c_code, city, query, per_src),
             "hotfrog": lambda: _discover_hotfrog(c_code, city, query, per_src),
@@ -408,9 +537,10 @@ class MegaScraperAdapter(SourceAdapter):
             "nzbn": lambda: _discover_nzbn(c_code, query, per_src),
         }
         if c_code == "GLOBAL":
-            # Worldwide mode: drop country-specific directory stubs so Bing + global geo get full budget
+            # Worldwide mode: drop country-specific directory stubs so Bing + DDG + global geo get full budget
             tasks = {
                 "bing": lambda: _discover_bing("GLOBAL", city, query, max(per_src, 30)),
+                "duckduckgo": lambda: _discover_duckduckgo("GLOBAL", city, query, max(per_src, 25)),
                 "geo_fallback": lambda: _discover_geo_fallback("GLOBAL", city, query, per_src),
                 "cylex_uk": lambda: _discover_cylex("UK", city, query, 15),
                 "cylex_us": lambda: _discover_cylex("US", city, query, 15),
